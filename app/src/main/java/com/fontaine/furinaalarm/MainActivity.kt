@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Settings as SettingsIcon
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +63,7 @@ import com.fontaine.furinaalarm.model.ArkheMode
 import com.fontaine.furinaalarm.ui.components.HydroEmblem
 import com.fontaine.furinaalarm.ui.screens.AlarmListScreen
 import com.fontaine.furinaalarm.ui.screens.DashboardScreen
+import com.fontaine.furinaalarm.ui.screens.SettingsScreen
 import com.fontaine.furinaalarm.ui.screens.StopwatchScreen
 import com.fontaine.furinaalarm.ui.screens.TimerScreen
 import com.fontaine.furinaalarm.ui.theme.FurinaAlarmTheme
@@ -99,6 +101,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val stats by viewModel.stats.collectAsState()
     val weekLog by viewModel.weekLog.collectAsState()
     val timer by viewModel.timer.collectAsState()
+    val timerSound by viewModel.timerSound.collectAsState()
     val accents = LocalFontaineAccents.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -170,7 +173,8 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                         "Beranda" to Icons.Rounded.Home,
                         "Alarm" to Icons.Rounded.Alarm,
                         "Timer" to Icons.Rounded.HourglassBottom,
-                        "Stopwatch" to Icons.Rounded.Timer
+                        "Stopwatch" to Icons.Rounded.Timer,
+                        "Setelan" to Icons.Rounded.SettingsIcon
                     )
                     navItems.forEachIndexed { index, (label, icon) ->
                         NavigationBarItem(
@@ -258,6 +262,13 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     onReset = { viewModel.resetTimer() }
                 )
                 3 -> StopwatchScreen()
+                4 -> SettingsScreen(
+                    arkheMode = arkheMode,
+                    timerSoundEnabled = timerSound,
+                    onSelectMode = { mode -> viewModel.setArkheMode(mode) },
+                    onTimerSoundChange = { enabled -> viewModel.setTimerSound(enabled) },
+                    onResetStats = { viewModel.resetStats() }
+                )
             }
         }
     }

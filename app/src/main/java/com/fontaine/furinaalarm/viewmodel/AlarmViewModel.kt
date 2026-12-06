@@ -10,13 +10,13 @@ import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.TimerUiState
 import com.fontaine.furinaalarm.model.WakeStats
 import com.fontaine.furinaalarm.service.AlarmScheduler
+import com.fontaine.furinaalarm.service.TimerAlert
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AlarmRepository(application)
@@ -33,6 +33,9 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val _weekLog = MutableStateFlow<List<DayLog>>(emptyList())
     val weekLog: StateFlow<List<DayLog>> = _weekLog.asStateFlow()
 
+    private val _timerSound = MutableStateFlow(true)
+    val timerSound: StateFlow<Boolean> = _timerSound.asStateFlow()
+
     private val _timer = MutableStateFlow(TimerUiState())
     val timer: StateFlow<TimerUiState> = _timer.asStateFlow()
     private var timerJob: Job? = null
@@ -46,6 +49,23 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     fun reload() {
         _alarms.value = repository.loadAlarms()
         _arkheMode.value = repository.loadArkheMode()
+        _stats.value = repository.loadStats()
+        _weekLog.value = repository.loadWeekLog()
+        _timerSound.value = repository.loadTimerSound()
+    }
+
+    fun setArkheMode(mode: ArkheMode) {
+        _arkheMode.value = mode
+        repository.saveArkheMode(mode)
+    }
+
+    fun setTimerSound(enabled: Boolean) {
+        _timerSound.value = enabled
+        repository.saveTimerSound(enabled)
+    }
+
+    fun resetStats() {
+        repository.resetStats()
         _stats.value = repository.loadStats()
         _weekLog.value = repository.loadWeekLog()
     }
@@ -123,7 +143,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
                 delay(200L)
                 val left = (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
                 _timer.value = _timer.value.copy(remainingMillis = left, isRunning = left > 0L)
-                if (left == 0L) break
+                if (left == 0L) {
+                    if (_timerSound.value) TimerAlert.fire(getApplication())
+                    break
+                }
             }
         }
     }

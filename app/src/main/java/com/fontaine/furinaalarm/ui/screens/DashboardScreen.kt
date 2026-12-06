@@ -286,6 +286,15 @@ private fun WeekPanel(stats: WakeStats, weekLog: List<DayLog>) {
             LegendDot(color = accents.gold, label = "Pakai snooze")
         }
 
+        val onTimeDays = weekLog.count { it.status == 1 }
+        val snoozeDays = weekLog.count { it.status == 2 }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Minggu ini: $onTimeDays hari tepat waktu, $snoozeDays hari pakai snooze.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
         Spacer(modifier = Modifier.height(12.dp))
         FontaineDivider()
         Spacer(modifier = Modifier.height(12.dp))

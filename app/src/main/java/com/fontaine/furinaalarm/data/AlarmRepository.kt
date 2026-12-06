@@ -153,6 +153,23 @@ class AlarmRepository(context: Context) {
         }
     }
 
+    fun loadTimerSound(): Boolean = prefs.getBoolean("timer_sound", true)
+
+    fun saveTimerSound(enabled: Boolean) {
+        prefs.edit().putBoolean("timer_sound", enabled).apply()
+    }
+
+    fun resetStats() {
+        prefs.edit()
+            .remove("stat_total_dismissed")
+            .remove("stat_on_time")
+            .remove("stat_snoozes")
+            .remove("stat_streak")
+            .remove("stat_best_streak")
+            .remove("wake_log")
+            .apply()
+    }
+
     fun recordSnoozeUsed() {
         val current = loadStats()
         prefs.edit()
