@@ -21,6 +21,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +32,11 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +49,22 @@ import com.fontaine.furinaalarm.ui.components.HydroEmblem
 import com.fontaine.furinaalarm.ui.components.SectionLabel
 import com.fontaine.furinaalarm.ui.theme.FontaineShape
 import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
+import com.fontaine.furinaalarm.update.AppUpdater
+import com.fontaine.furinaalarm.update.ReleaseInfo
+import kotlinx.coroutines.launch
+import java.io.File
 
 private const val GITHUB_URL = "https://github.com/Kaaerue"
+
+private sealed interface UpdateState {
+    object Idle : UpdateState
+    object Checking : UpdateState
+    object UpToDate : UpdateState
+    class Available(val release: ReleaseInfo) : UpdateState
+    class Downloading(val progress: Float) : UpdateState
+    class Ready(val file: File) : UpdateState
+    class Failed(val message: String) : UpdateState
+}
 
 @Composable
 fun SettingsScreen(
@@ -59,6 +78,43 @@ fun SettingsScreen(
     val context = LocalContext.current
     val accents = LocalFontaineAccents.current
     var confirmReset by remember { mutableStateOf(false) }
+    var updateState by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
+    val scope = rememberCoroutineScope()
+    val installedCode = remember { AppUpdater.installedVersionCode(context) }
+
+    fun checkForUpdate() {
+        updateState = UpdateState.Checking
+        scope.launch {
+            updateState = try {
+                val latest = AppUpdater.fetchLatest()
+                if (latest != null && latest.versionNumber > installedCode) {
+                    UpdateState.Available(latest)
+                } else {
+                    UpdateState.UpToDate
+                }
+            } catch (e: Exception) {
+                UpdateState.Failed("Tidak bisa memeriksa pembaruan. Periksa koneksi internet.")
+            }
+        }
+    }
+
+    fun downloadUpdate(release: ReleaseInfo) {
+        updateState = UpdateState.Downloading(0f)
+        scope.launch {
+            updateState = try {
+                val file = AppUpdater.download(context, release) { progress ->
+                    updateState = UpdateState.Downloading(progress)
+                }
+                UpdateState.Ready(file)
+            } catch (e: Exception) {
+                UpdateState.Failed("Unduhan gagal. Coba lagi.")
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        checkForUpdate()
+    }
 
     Column(
         modifier = modifier
@@ -123,6 +179,107 @@ fun SettingsScreen(
                         uncheckedBorderColor = accents.cardBorder
                     )
                 )
+            }
+        }
+
+        FontainePanel(modifier = Modifier.fillMaxWidth()) {
+            SectionLabel("Pembaruan")
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Versi terpasang: ${appVersion(context)} (build $installedCode)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            when (val state = updateState) {
+                is UpdateState.Idle -> {
+                    OutlinedButton(onClick = { checkForUpdate() }, shape = FontaineShape) {
+                        Text("Periksa pembaruan")
+                    }
+                }
+                is UpdateState.Checking -> {
+                    Text(
+                        text = "Memeriksa pembaruan...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                is UpdateState.UpToDate -> {
+                    Text(
+                        text = "Aplikasi sudah versi terbaru.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = { checkForUpdate() }, shape = FontaineShape) {
+                        Text("Periksa lagi")
+                    }
+                }
+                is UpdateState.Available -> {
+                    Text(
+                        text = "Versi baru tersedia: ${state.release.tag}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = { downloadUpdate(state.release) }, shape = FontaineShape) {
+                        Text("Unduh pembaruan")
+                    }
+                }
+                is UpdateState.Downloading -> {
+                    Text(
+                        text = "Mengunduh... ${(state.progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { state.progress },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = accents.cardBorder
+                    )
+                }
+                is UpdateState.Ready -> {
+                    Text(
+                        text = "Unduhan selesai. Android akan meminta konfirmasi pemasangan.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            if (AppUpdater.canInstall(context)) {
+                                AppUpdater.install(context, state.file)
+                            } else {
+                                AppUpdater.openUnknownSourcesSettings(context)
+                            }
+                        },
+                        shape = FontaineShape
+                    ) {
+                        Text("Pasang sekarang")
+                    }
+                    if (!AppUpdater.canInstall(context)) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Izinkan aplikasi ini memasang aplikasi lain dulu, lalu kembali dan ketuk Pasang lagi.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                is UpdateState.Failed -> {
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = { checkForUpdate() }, shape = FontaineShape) {
+                        Text("Coba lagi")
+                    }
+                }
             }
         }
 

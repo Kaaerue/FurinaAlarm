@@ -17,5 +17,16 @@ gradle assembleDebug -Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2
 ```
 Hasil APK berada di: `app/build/outputs/apk/debug/app-debug.apk`
 
-### 2. Menggunakan GitHub Actions
-Push folder proyek ini ke repositori GitHub. Workflow `.github/workflows/build-apk.yml` otomatis mengompilasi APK dan mengunggahnya langsung sebagai `app-debug.apk` (tanpa zip) di bagian Artifacts pada run di tab **Actions**.
+### 2. Menggunakan GitHub Actions (rilis otomatis)
+Setiap push ke `main` membangun APK **release** yang ditandatangani, lalu menerbitkannya sebagai GitHub Release (`v1.0.N`, N = nomor run). Aplikasi memeriksa rilis terbaru lewat **Setelan > Pembaruan** dan bisa memasangnya langsung.
+
+Agar semua build memakai kunci yang sama (supaya bisa saling menimpa), tambahkan empat secret di **Settings > Secrets and variables > Actions**:
+
+| Secret | Isi |
+|---|---|
+| `KEYSTORE_BASE64` | file keystore (`.jks`) dalam format base64 |
+| `KEYSTORE_PASSWORD` | password keystore |
+| `KEY_ALIAS` | alias kunci |
+| `KEY_PASSWORD` | password kunci |
+
+Simpan keystore di tempat aman. Jangan masukkan ke repo. Kalau hilang, aplikasi tidak bisa lagi diperbarui dan harus di-uninstall lalu dipasang ulang.
