@@ -76,7 +76,7 @@ fun AlarmCard(
                             color = accents.gold,
                             modifier = Modifier
                                 .padding(bottom = 8.dp)
-                                .border(1.dp, accents.gold, RoundedCornerShape(2.dp))
+                                .border(1.dp, accents.gold, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -148,7 +148,7 @@ fun AlarmCard(
                             .background(
                                 color = if (active) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(3.dp)
+                                shape = RoundedCornerShape(8.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {

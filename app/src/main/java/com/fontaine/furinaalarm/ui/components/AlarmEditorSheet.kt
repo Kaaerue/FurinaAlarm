@@ -114,7 +114,7 @@ fun AlarmEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
             modifier = Modifier
@@ -143,7 +143,7 @@ fun AlarmEditorSheet(
                 label = { Text("Label") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp)
+                shape = RoundedCornerShape(12.dp)
             )
 
             // Furina Quote Selector
@@ -170,7 +170,7 @@ fun AlarmEditorSheet(
                     value = furinaQuote,
                     onValueChange = { furinaQuote = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(12.dp),
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
@@ -196,7 +196,7 @@ fun AlarmEditorSheet(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceVariant
@@ -231,7 +231,7 @@ fun AlarmEditorSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(
                                 if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
@@ -240,7 +240,7 @@ fun AlarmEditorSheet(
                                 width = 1.dp,
                                 color = if (selected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(4.dp)
+                                shape = RoundedCornerShape(12.dp)
                             )
                             .clickable { missionType = type }
                             .padding(12.dp),
@@ -303,7 +303,7 @@ fun AlarmEditorSheet(
                 OutlinedButton(
                     onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AudioFile,
@@ -361,7 +361,7 @@ fun AlarmEditorSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Batal")
                 }
@@ -385,7 +385,7 @@ fun AlarmEditorSheet(
                         onSave(saved)
                     },
                     modifier = Modifier.weight(1.4f),
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Simpan")
                 }

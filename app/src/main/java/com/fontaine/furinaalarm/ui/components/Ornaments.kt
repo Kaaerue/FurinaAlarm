@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -28,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
 
 /**
- * Panel kertas dengan garis ganda tipis dan belah ketupat emas di empat sudut,
- * mirip bingkai panel di UI Genshin Impact.
+ * Panel kertas dengan sudut membulat dan garis ganda tipis,
+ * terinspirasi bingkai panel di UI Genshin Impact.
  */
 @Composable
 fun FontainePanel(
@@ -41,42 +44,34 @@ fun FontainePanel(
     val accents = LocalFontaineAccents.current
     val paper = MaterialTheme.colorScheme.surface
     val line = accents.cardBorder
-    val gold = accents.gold
-
     val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    val corner = 14.dp
+    val shape = RoundedCornerShape(corner)
 
     Column(
         modifier = modifier
+            .clip(shape)
             .background(paper)
             .drawBehind {
                 val stroke = 1.dp.toPx()
-                drawRect(color = line, style = Stroke(width = stroke))
-
-                val inset = 4.dp.toPx()
-                drawRect(
-                    color = line.copy(alpha = 0.55f),
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                val half = stroke / 2f
+                val radius = corner.toPx()
+                drawRoundRect(
+                    color = line,
+                    topLeft = Offset(half, half),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(radius - half),
                     style = Stroke(width = stroke)
                 )
 
-                val r = 3.5.dp.toPx()
-                val corners = listOf(
-                    Offset(0f, 0f),
-                    Offset(size.width, 0f),
-                    Offset(0f, size.height),
-                    Offset(size.width, size.height)
+                val inset = 4.dp.toPx()
+                drawRoundRect(
+                    color = line.copy(alpha = 0.55f),
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                    cornerRadius = CornerRadius(radius - inset),
+                    style = Stroke(width = stroke)
                 )
-                for (c in corners) {
-                    val diamond = Path().apply {
-                        moveTo(c.x, c.y - r)
-                        lineTo(c.x + r, c.y)
-                        lineTo(c.x, c.y + r)
-                        lineTo(c.x - r, c.y)
-                        close()
-                    }
-                    drawPath(diamond, color = gold)
-                }
             }
             .then(clickModifier)
             .padding(contentPadding),

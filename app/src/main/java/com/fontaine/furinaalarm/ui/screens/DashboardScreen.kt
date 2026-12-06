@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontStyle
@@ -367,10 +368,11 @@ private fun WeekChart(week: List<DayLog>) {
                     2 -> snoozeColor
                     else -> idleColor
                 }
-                drawRect(
+                drawRoundRect(
                     color = color,
                     topLeft = Offset(slot * index + (slot - barWidth) / 2f, size.height - barHeight),
-                    size = Size(barWidth, barHeight)
+                    size = Size(barWidth, barHeight),
+                    cornerRadius = CornerRadius(5.dp.toPx())
                 )
             }
         }

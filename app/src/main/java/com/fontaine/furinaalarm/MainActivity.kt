@@ -78,8 +78,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val arkheMode by alarmViewModel.arkheMode.collectAsState()
+            val dynamicColor by alarmViewModel.dynamicColor.collectAsState()
 
-            FurinaAlarmTheme(arkheMode = arkheMode) {
+            FurinaAlarmTheme(arkheMode = arkheMode, dynamicColor = dynamicColor) {
                 FurinaMainApp(viewModel = alarmViewModel)
             }
         }
@@ -102,6 +103,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val weekLog by viewModel.weekLog.collectAsState()
     val timer by viewModel.timer.collectAsState()
     val timerSound by viewModel.timerSound.collectAsState()
+    val dynamicColor by viewModel.dynamicColor.collectAsState()
     val accents = LocalFontaineAccents.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -208,7 +210,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.errorContainer)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -264,8 +266,10 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                 3 -> StopwatchScreen()
                 4 -> SettingsScreen(
                     arkheMode = arkheMode,
+                    dynamicColor = dynamicColor,
                     timerSoundEnabled = timerSound,
                     onSelectMode = { mode -> viewModel.setArkheMode(mode) },
+                    onDynamicColorChange = { enabled -> viewModel.setDynamicColor(enabled) },
                     onTimerSoundChange = { enabled -> viewModel.setTimerSound(enabled) },
                     onResetStats = { viewModel.resetStats() }
                 )

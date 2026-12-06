@@ -153,6 +153,12 @@ class AlarmRepository(context: Context) {
         }
     }
 
+    fun loadDynamicColor(): Boolean = prefs.getBoolean("dynamic_color", false)
+
+    fun saveDynamicColor(enabled: Boolean) {
+        prefs.edit().putBoolean("dynamic_color", enabled).apply()
+    }
+
     fun loadTimerSound(): Boolean = prefs.getBoolean("timer_sound", true)
 
     fun saveTimerSound(enabled: Boolean) {

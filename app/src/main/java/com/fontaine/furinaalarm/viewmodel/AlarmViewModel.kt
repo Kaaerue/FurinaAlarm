@@ -33,6 +33,9 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val _weekLog = MutableStateFlow<List<DayLog>>(emptyList())
     val weekLog: StateFlow<List<DayLog>> = _weekLog.asStateFlow()
 
+    private val _dynamicColor = MutableStateFlow(false)
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+
     private val _timerSound = MutableStateFlow(true)
     val timerSound: StateFlow<Boolean> = _timerSound.asStateFlow()
 
@@ -52,6 +55,12 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         _stats.value = repository.loadStats()
         _weekLog.value = repository.loadWeekLog()
         _timerSound.value = repository.loadTimerSound()
+        _dynamicColor.value = repository.loadDynamicColor()
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        _dynamicColor.value = enabled
+        repository.saveDynamicColor(enabled)
     }
 
     fun setArkheMode(mode: ArkheMode) {

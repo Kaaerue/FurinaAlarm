@@ -80,7 +80,10 @@ class AlarmRingActivity : ComponentActivity() {
         val alarm = alarmId?.let { repo.getAlarmById(it) } ?: AlarmItem()
 
         setContent {
-            FurinaAlarmTheme(arkheMode = repo.loadArkheMode()) {
+            FurinaAlarmTheme(
+                arkheMode = repo.loadArkheMode(),
+                dynamicColor = repo.loadDynamicColor()
+            ) {
                 AlarmRingScreen(
                     alarm = alarm,
                     wasSnoozedPreviously = isSnooze,
@@ -211,7 +214,7 @@ private fun AlarmRingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
@@ -230,7 +233,7 @@ private fun AlarmRingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Tunda ${alarm.snoozeMinutes} menit (${alarm.currentSnoozeCount}/${alarm.maxSnoozeCount})")
                 }
@@ -251,7 +254,7 @@ private fun MathTrialCard(difficulty: Int, onCleared: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -294,7 +297,7 @@ private fun MathTrialCard(difficulty: Int, onCleared: () -> Unit) {
                     errorMsg = "Jawaban salah, coba lagi."
                 }
             },
-            shape = RoundedCornerShape(4.dp)
+            shape = RoundedCornerShape(12.dp)
         ) {
             Text("Jawab")
         }
@@ -341,7 +344,7 @@ private fun ShakeTrialCard(difficulty: Int, onCleared: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -357,7 +360,7 @@ private fun ShakeTrialCard(difficulty: Int, onCleared: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(10.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(8.dp))
         )
         Text(
             text = "Guncang sampai bilah penuh.",
@@ -394,7 +397,7 @@ private fun SalonMemoryTrialCard(difficulty: Int, onCleared: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -437,7 +440,7 @@ private fun SalonMemoryTrialCard(difficulty: Int, onCleared: () -> Unit) {
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(4.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isHighlighted) {
                                     MaterialTheme.colorScheme.tertiary

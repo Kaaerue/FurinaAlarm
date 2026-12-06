@@ -4,10 +4,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.fontaine.furinaalarm.model.ArkheMode
@@ -26,14 +30,14 @@ val LocalFontaineAccents = staticCompositionLocalOf {
     )
 }
 
-val FontaineShape = RoundedCornerShape(4.dp)
+val FontaineShape = RoundedCornerShape(12.dp)
 
 private val FontaineShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(4.dp),
-    large = RoundedCornerShape(6.dp),
-    extraLarge = RoundedCornerShape(6.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 private val NightColorScheme = darkColorScheme(
@@ -81,14 +85,27 @@ private val DayColorScheme = lightColorScheme(
 @Composable
 fun FurinaAlarmTheme(
     arkheMode: ArkheMode = ArkheMode.PNEUMA,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val isNight = arkheMode == ArkheMode.OUSIA
-    val colorScheme = if (isNight) NightColorScheme else DayColorScheme
-    val accents = if (isNight) {
-        FontaineAccentColors(gold = NightGold, hydroGlow = NightHydro, cardBorder = NightLine)
-    } else {
-        FontaineAccentColors(gold = GildGold, hydroGlow = HydroLight, cardBorder = PaperLine)
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val context = LocalContext.current
+
+    val colorScheme = when {
+        useDynamic && isNight -> dynamicDarkColorScheme(context)
+        useDynamic -> dynamicLightColorScheme(context)
+        isNight -> NightColorScheme
+        else -> DayColorScheme
+    }
+    val accents = when {
+        useDynamic -> FontaineAccentColors(
+            gold = colorScheme.tertiary,
+            hydroGlow = colorScheme.primary,
+            cardBorder = colorScheme.outlineVariant
+        )
+        isNight -> FontaineAccentColors(gold = NightGold, hydroGlow = NightHydro, cardBorder = NightLine)
+        else -> FontaineAccentColors(gold = GildGold, hydroGlow = HydroLight, cardBorder = PaperLine)
     }
 
     CompositionLocalProvider(LocalFontaineAccents provides accents) {
