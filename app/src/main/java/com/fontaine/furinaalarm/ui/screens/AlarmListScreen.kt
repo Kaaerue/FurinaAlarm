@@ -73,8 +73,7 @@ fun AlarmListScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Belum ada alarm yang dijadwalkan.
-Tekan tombol di bawah untuk memulai pertunjukan!",
+                            text = "Belum ada alarm yang dijadwalkan.\nTekan tombol di bawah untuk memulai pertunjukan!",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
