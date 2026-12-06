@@ -75,7 +75,7 @@ fun AlarmEditorSheet(
         is24Hour = true
     )
 
-    var label by remember { mutableStateOf(initialAlarm?.label ?: "Sidang Pagi Fontaine") }
+    var label by remember { mutableStateOf(initialAlarm?.label ?: "Alarm") }
     var furinaQuote by remember {
         mutableStateOf(initialAlarm?.furinaQuote ?: FurinaPresets.quotes.first())
     }
@@ -89,7 +89,7 @@ fun AlarmEditorSheet(
     }
     var ringtoneUri by remember { mutableStateOf(initialAlarm?.ringtoneUri) }
     var ringtoneTitle by remember {
-        mutableStateOf(initialAlarm?.ringtoneTitle ?: "Nada Alarm Default")
+        mutableStateOf(initialAlarm?.ringtoneTitle ?: "Nada bawaan")
     }
 
     val audioPickerLauncher = rememberLauncherForActivityResult(
@@ -113,7 +113,8 @@ fun AlarmEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
     ) {
         Column(
             modifier = Modifier
@@ -124,7 +125,7 @@ fun AlarmEditorSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = if (initialAlarm == null) "Jadwalkan Alarm Baru" else "Sunting Jadwal Alarm",
+                text = if (initialAlarm == null) "Alarm baru" else "Ubah alarm",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -139,10 +140,10 @@ fun AlarmEditorSheet(
             OutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
-                label = { Text("Nama Agenda / Label") },
+                label = { Text("Label") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(4.dp)
             )
 
             // Furina Quote Selector
@@ -153,11 +154,11 @@ fun AlarmEditorSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Dialog Sambutan Furina",
+                        text = "Kata-kata Furina",
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Acak Kutipan",
+                        text = "Acak",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
@@ -169,7 +170,7 @@ fun AlarmEditorSheet(
                     value = furinaQuote,
                     onValueChange = { furinaQuote = it },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(4.dp),
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
@@ -183,7 +184,7 @@ fun AlarmEditorSheet(
             // Repeat Days
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Hari Pengulangan",
+                    text = "Ulangi",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Row(
@@ -195,7 +196,7 @@ fun AlarmEditorSheet(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceVariant
@@ -222,7 +223,7 @@ fun AlarmEditorSheet(
             // Anti-Oversleep Mission ("Ujian Opera Epiclese")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Misi Anti-Ketiduran (Ujian Opera)",
+                    text = "Misi bangun",
                     style = MaterialTheme.typography.titleMedium
                 )
                 WakeMissionType.entries.forEach { type ->
@@ -230,7 +231,7 @@ fun AlarmEditorSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .background(
                                 if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
@@ -239,7 +240,7 @@ fun AlarmEditorSheet(
                                 width = 1.dp,
                                 color = if (selected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(4.dp)
                             )
                             .clickable { missionType = type }
                             .padding(12.dp),
@@ -275,7 +276,7 @@ fun AlarmEditorSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Tingkat Ujian:",
+                            text = "Tingkat:",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -295,14 +296,14 @@ fun AlarmEditorSheet(
             // Audio, Crescendo, Vibration & Snooze
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Audio & Kenyamanan Bangun",
+                    text = "Suara dan getar",
                     style = MaterialTheme.typography.titleMedium
                 )
 
                 OutlinedButton(
                     onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AudioFile,
@@ -314,7 +315,7 @@ fun AlarmEditorSheet(
                 }
 
                 Text(
-                    text = "Volume Naik Bertahap (Crescendo): ${crescendoSeconds} detik",
+                    text = "Volume naik bertahap: ${crescendoSeconds} detik",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Slider(
@@ -325,7 +326,7 @@ fun AlarmEditorSheet(
                 )
 
                 Text(
-                    text = "Durasi Tunda (Snooze): $snoozeMinutes menit",
+                    text = "Tunda (snooze): $snoozeMinutes menit",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -360,7 +361,7 @@ fun AlarmEditorSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
                     Text("Batal")
                 }
@@ -369,7 +370,7 @@ fun AlarmEditorSheet(
                         val saved = (initialAlarm ?: AlarmItem()).copy(
                             hour = timeState.hour,
                             minute = timeState.minute,
-                            label = label.ifBlank { "Alarm Fontaine" },
+                            label = label.ifBlank { "Alarm" },
                             furinaQuote = furinaQuote.ifBlank { FurinaPresets.quotes.first() },
                             isEnabled = true,
                             repeatDays = repeatDays,
@@ -384,9 +385,9 @@ fun AlarmEditorSheet(
                         onSave(saved)
                     },
                     modifier = Modifier.weight(1.4f),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
-                    Text("Simpan Jadwal")
+                    Text("Simpan")
                 }
             }
         }

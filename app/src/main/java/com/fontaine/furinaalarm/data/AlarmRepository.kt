@@ -3,11 +3,13 @@ package com.fontaine.furinaalarm.data
 import android.content.Context
 import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.VibrationPattern
 import com.fontaine.furinaalarm.model.WakeMissionType
 import com.fontaine.furinaalarm.model.WakeStats
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 class AlarmRepository(context: Context) {
     private val prefs = context.getSharedPreferences("furina_alarm_prefs", Context.MODE_PRIVATE)
@@ -29,8 +31,8 @@ class AlarmRepository(context: Context) {
                         id = obj.getString("id"),
                         hour = obj.getInt("hour"),
                         minute = obj.getInt("minute"),
-                        label = obj.optString("label", "Alarm Fontaine"),
-                        furinaQuote = obj.optString("furinaQuote", "Waktunya bangun!"),
+                        label = obj.optString("label", "Alarm"),
+                        furinaQuote = obj.optString("furinaQuote", "Bangun. Panggung tidak akan menunggu."),
                         isEnabled = obj.optBoolean("isEnabled", true),
                         repeatDays = days,
                         missionType = runCatching {
@@ -45,7 +47,7 @@ class AlarmRepository(context: Context) {
                             VibrationPattern.valueOf(obj.optString("vibrationPattern", "GENTLE_WAVE"))
                         }.getOrDefault(VibrationPattern.GENTLE_WAVE),
                         ringtoneUri = obj.optString("ringtoneUri", "").ifBlank { null },
-                        ringtoneTitle = obj.optString("ringtoneTitle", "Nada Alarm Default")
+                        ringtoneTitle = obj.optString("ringtoneTitle", "Nada bawaan")
                     )
                 )
             }
@@ -84,8 +86,8 @@ class AlarmRepository(context: Context) {
     fun getAlarmById(id: String): AlarmItem? = loadAlarms().find { it.id == id }
 
     fun loadArkheMode(): ArkheMode {
-        val name = prefs.getString("arkhe_mode", ArkheMode.OUSIA.name) ?: ArkheMode.OUSIA.name
-        return runCatching { ArkheMode.valueOf(name) }.getOrDefault(ArkheMode.OUSIA)
+        val name = prefs.getString("arkhe_mode", ArkheMode.PNEUMA.name) ?: ArkheMode.PNEUMA.name
+        return runCatching { ArkheMode.valueOf(name) }.getOrDefault(ArkheMode.PNEUMA)
     }
 
     fun saveArkheMode(mode: ArkheMode) {
@@ -114,6 +116,41 @@ class AlarmRepository(context: Context) {
             .putInt("stat_streak", newStreak)
             .putInt("stat_best_streak", newBest)
             .apply()
+        recordTodayInLog(usedSnooze)
+    }
+
+    // Log harian disimpan sebagai "yyyy-MM-dd:status" dipisah koma (status 1 = tepat waktu, 2 = snooze).
+    private fun readLog(): MutableMap<String, Int> {
+        val raw = prefs.getString("wake_log", "") ?: ""
+        val map = linkedMapOf<String, Int>()
+        raw.split(",").forEach { entry ->
+            val parts = entry.split(":")
+            if (parts.size == 2) {
+                val status = parts[1].toIntOrNull()
+                if (status != null) map[parts[0]] = status
+            }
+        }
+        return map
+    }
+
+    private fun recordTodayInLog(usedSnooze: Boolean) {
+        val map = readLog()
+        val today = LocalDate.now().toString()
+        val previous = map[today] ?: 0
+        map[today] = if (usedSnooze || previous == 2) 2 else 1
+        val trimmed = map.entries.sortedBy { it.key }.takeLast(60)
+        val encoded = trimmed.joinToString(",") { "${it.key}:${it.value}" }
+        prefs.edit().putString("wake_log", encoded).apply()
+    }
+
+    /** Tujuh hari terakhir, dari yang terlama sampai hari ini. */
+    fun loadWeekLog(): List<DayLog> {
+        val map = readLog()
+        val today = LocalDate.now()
+        return (6 downTo 0).map { back ->
+            val date = today.minusDays(back.toLong())
+            DayLog(date = date, status = map[date.toString()] ?: 0)
+        }
     }
 
     fun recordSnoozeUsed() {
@@ -128,8 +165,8 @@ class AlarmRepository(context: Context) {
             AlarmItem(
                 hour = 6,
                 minute = 0,
-                label = "Sidang Pagi Opera Epiclese",
-                furinaQuote = "Panggung sudah siap! Jangan sampai bintang utamanya terlambat!",
+                label = "Bangun pagi",
+                furinaQuote = "Bangun. Panggung tidak akan menunggu.",
                 isEnabled = true,
                 repeatDays = setOf(1, 2, 3, 4, 5),
                 missionType = WakeMissionType.MATH,
@@ -139,8 +176,8 @@ class AlarmRepository(context: Context) {
             AlarmItem(
                 hour = 8,
                 minute = 30,
-                label = "Waktu Teh & Macaron",
-                furinaQuote = "Teh dan macaron tidak akan menunggu selamanya, ayo bersiap!",
+                label = "Akhir pekan",
+                furinaQuote = "Tirai sudah naik. Sekarang giliranmu.",
                 isEnabled = false,
                 repeatDays = setOf(6, 7),
                 missionType = WakeMissionType.SALON_MEMORY,

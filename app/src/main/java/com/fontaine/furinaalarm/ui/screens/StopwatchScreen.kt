@@ -1,7 +1,5 @@
 package com.fontaine.furinaalarm.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Pause
@@ -33,11 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fontaine.furinaalarm.ui.components.FontainePanel
+import com.fontaine.furinaalarm.ui.theme.FontaineShape
 import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun StopwatchScreen(modifier: Modifier = Modifier) {
@@ -50,51 +49,48 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
         var lastTick = System.currentTimeMillis()
         while (isRunning) {
             delay(35L)
-            val now = System.currentTimeMillis()
-            elapsedMillis += (now - lastTick)
-            lastTick = now
+            val tickNow = System.currentTimeMillis()
+            elapsedMillis += (tickNow - lastTick)
+            lastTick = tickNow
         }
     }
 
     fun formatMillis(ms: Long): String {
-        val minutes = (ms / 60_000L)
+        val minutes = ms / 60_000L
         val seconds = (ms / 1000L) % 60L
         val centis = (ms % 1000L) / 10L
-        return String.format("%02d:%02d.%02d", minutes, seconds, centis)
+        return String.format(Locale.US, "%02d:%02d.%02d", minutes, seconds, centis)
     }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Kronometer Opera",
+            text = "Stopwatch",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, accents.cardBorder, RoundedCornerShape(24.dp))
-                .padding(vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = formatMillis(elapsedMillis),
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Total Putaran: ${laps.size}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        FontainePanel(modifier = Modifier.fillMaxWidth(), contentPadding = 24.dp) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = formatMillis(elapsedMillis),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "${laps.size} lap",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         Row(
@@ -111,20 +107,20 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
                     }
                 },
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp)
+                shape = FontaineShape
             ) {
                 Icon(
                     imageVector = if (isRunning) Icons.Rounded.Flag else Icons.Rounded.Refresh,
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.size(6.dp))
-                Text(if (isRunning) "Catat Lap" else "Reset")
+                Text(if (isRunning) "Lap" else "Reset")
             }
 
             Button(
                 onClick = { isRunning = !isRunning },
                 modifier = Modifier.weight(1.4f),
-                shape = RoundedCornerShape(16.dp)
+                shape = FontaineShape
             ) {
                 Icon(
                     imageVector = if (isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -143,28 +139,30 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
                 val lapNumber = laps.size - index
                 val prevTime = laps.getOrNull(index + 1) ?: 0L
                 val split = lapTime - prevTime
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                FontainePanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 12.dp
                 ) {
-                    Text(
-                        text = "Putaran #$lapNumber",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "+${formatMillis(split)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = accents.gold
-                    )
-                    Text(
-                        text = formatMillis(lapTime),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Lap $lapNumber",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "+${formatMillis(split)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = accents.gold
+                        )
+                        Text(
+                            text = formatMillis(lapTime),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

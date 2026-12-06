@@ -1,10 +1,11 @@
 package com.fontaine.furinaalarm.model
 
+import java.time.LocalDate
 import java.util.UUID
 
 enum class ArkheMode(val displayName: String, val subtitle: String) {
-    OUSIA("Ousia", "Velvet Midnight Fontaine"),
-    PNEUMA("Pneuma", "Luminous Opera Daylight")
+    OUSIA("Malam", "Tema gelap"),
+    PNEUMA("Siang", "Tema terang")
 }
 
 enum class WakeMissionType(
@@ -12,25 +13,25 @@ enum class WakeMissionType(
     val description: String,
     val badge: String
 ) {
-    NONE("Tirai Standar", "Matikan alarm dengan satu sentuhan elegan", "Standar"),
-    MATH("Sidang Matematika", "Selesaikan hitungan Opera Epiclese untuk berhenti", "Logika"),
-    SHAKE("Guncangan Hydro", "Guncangkan ponsel hingga bilah Hydro penuh", "Fisik"),
-    SALON_MEMORY("Ujian Salon Solitaire", "Ulangi urutan simbol anggota Salon Solitaire", "Memori")
+    NONE("Tanpa misi", "Alarm langsung bisa dimatikan", "Biasa"),
+    MATH("Hitung cepat", "Jawab soal penjumlahan sebelum alarm berhenti", "Hitung"),
+    SHAKE("Guncang ponsel", "Guncang ponsel sampai bilah penuh", "Guncang"),
+    SALON_MEMORY("Ingat urutan", "Ulangi urutan simbol yang menyala", "Memori")
 }
 
 enum class VibrationPattern(val title: String, val timings: LongArray) {
-    GENTLE_WAVE("Gelombang Hydro", longArrayOf(0, 350, 250, 450, 400)),
-    OPERA_MARCH("Mars Opera Epiclese", longArrayOf(0, 200, 120, 200, 120, 500, 350)),
-    HEARTBEAT("Detak Jantung", longArrayOf(0, 150, 100, 250, 600)),
-    OFF("Tanpa Getaran", longArrayOf(0))
+    GENTLE_WAVE("Lembut", longArrayOf(0, 350, 250, 450, 400)),
+    OPERA_MARCH("Berirama", longArrayOf(0, 200, 120, 200, 120, 500, 350)),
+    HEARTBEAT("Detak", longArrayOf(0, 150, 100, 250, 600)),
+    OFF("Mati", longArrayOf(0))
 }
 
 data class AlarmItem(
     val id: String = UUID.randomUUID().toString(),
     val hour: Int = 6,
     val minute: Int = 30,
-    val label: String = "Pertunjukan Pagi Fontaine",
-    val furinaQuote: String = "Panggung sudah siap! Jangan sampai bintang utamanya terlambat!",
+    val label: String = "Alarm",
+    val furinaQuote: String = "Bangun. Panggung tidak akan menunggu.",
     val isEnabled: Boolean = true,
     val repeatDays: Set<Int> = emptySet(), // 1 = Senin .. 7 = Minggu (ISO-8601)
     val missionType: WakeMissionType = WakeMissionType.NONE,
@@ -41,15 +42,15 @@ data class AlarmItem(
     val crescendoSeconds: Int = 20, // Gradual fade-in
     val vibrationPattern: VibrationPattern = VibrationPattern.GENTLE_WAVE,
     val ringtoneUri: String? = null,
-    val ringtoneTitle: String = "Nada Alarm Default"
+    val ringtoneTitle: String = "Nada bawaan"
 ) {
     fun formattedTime(): String = String.format("%02d:%02d", hour, minute)
 
     fun repeatSummary(): String {
-        if (repeatDays.isEmpty()) return "Sekali saja"
+        if (repeatDays.isEmpty()) return "Sekali"
         if (repeatDays.size == 7) return "Setiap hari"
-        if (repeatDays == setOf(1, 2, 3, 4, 5)) return "Hari kerja (Sen–Jum)"
-        if (repeatDays == setOf(6, 7)) return "Akhir pekan (Sab–Min)"
+        if (repeatDays == setOf(1, 2, 3, 4, 5)) return "Sen–Jum"
+        if (repeatDays == setOf(6, 7)) return "Sab–Min"
         val names = mapOf(
             1 to "Sen", 2 to "Sel", 3 to "Rab",
             4 to "Kam", 5 to "Jum", 6 to "Sab", 7 to "Min"
@@ -71,11 +72,11 @@ data class WakeStats(
 
 object FurinaPresets {
     val quotes = listOf(
-        "Panggung sudah siap! Jangan sampai bintang utamanya terlambat!",
-        "Atas nama Hydro Archon, bukalah matamu dan sambut hari ini!",
-        "Apakah kau berencana tidur sepanjang sidang berlangsung?! Bangun!",
-        "Teh dan macaron tidak akan menunggu selamanya, ayo bersiap!",
-        "Setiap hari adalah pertunjukan agung di Fontaine. Tunjukkan pesonamu!"
+        "Bangun. Panggung tidak akan menunggu.",
+        "Tirai sudah naik. Sekarang giliranmu.",
+        "Jangan biarkan penonton menunggu terlalu lama.",
+        "Hari ini juga harus jadi pertunjukan yang bagus.",
+        "Sudah waktunya. Ayo, tampil."
     )
 
     val dayLabels = listOf(
@@ -87,4 +88,29 @@ object FurinaPresets {
         6 to "Sab",
         7 to "Min"
     )
+
+    fun quoteOfTheDay(date: LocalDate = LocalDate.now()): String =
+        quotes[date.dayOfYear % quotes.size]
 }
+
+/** Catatan satu hari: 0 = belum ada data, 1 = tepat waktu, 2 = memakai snooze. */
+data class DayLog(
+    val date: LocalDate,
+    val status: Int
+)
+
+object TimerPresets {
+    val items: List<Pair<String, Long>> = listOf(
+        "Istirahat 5 mnt" to 5 * 60_000L,
+        "Teh 15 mnt" to 15 * 60_000L,
+        "Fokus 25 mnt" to 25 * 60_000L,
+        "Sesi panjang 45 mnt" to 45 * 60_000L
+    )
+}
+
+data class TimerUiState(
+    val presetName: String = TimerPresets.items[2].first,
+    val totalMillis: Long = TimerPresets.items[2].second,
+    val remainingMillis: Long = TimerPresets.items[2].second,
+    val isRunning: Boolean = false
+)

@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +59,8 @@ import com.fontaine.furinaalarm.model.WakeMissionType
 import com.fontaine.furinaalarm.service.AlarmReceiver
 import com.fontaine.furinaalarm.service.AlarmScheduler
 import com.fontaine.furinaalarm.service.AlarmService
+import com.fontaine.furinaalarm.ui.components.FontainePanel
+import com.fontaine.furinaalarm.ui.components.HydroEmblem
 import com.fontaine.furinaalarm.ui.theme.FurinaAlarmTheme
 import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
 import kotlinx.coroutines.delay
@@ -79,7 +80,7 @@ class AlarmRingActivity : ComponentActivity() {
         val alarm = alarmId?.let { repo.getAlarmById(it) } ?: AlarmItem()
 
         setContent {
-            FurinaAlarmTheme(arkheMode = ArkheMode.OUSIA) {
+            FurinaAlarmTheme(arkheMode = repo.loadArkheMode()) {
                 AlarmRingScreen(
                     alarm = alarm,
                     wasSnoozedPreviously = isSnooze,
@@ -149,14 +150,7 @@ private fun AlarmRingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.surfaceVariant
-                    )
-                )
-            )
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -165,15 +159,11 @@ private fun AlarmRingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(
-                text = "SIDANG PAGI OPERA EPICLESE",
-                style = MaterialTheme.typography.labelMedium,
-                color = accents.gold
-            )
+            HydroEmblem(emblemSize = 40.dp)
 
             Text(
                 text = alarm.formattedTime(),
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 62.sp),
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 70.sp),
                 color = MaterialTheme.colorScheme.onBackground
             )
 
@@ -184,17 +174,10 @@ private fun AlarmRingScreen(
                 textAlign = TextAlign.Center
             )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                    .border(1.dp, accents.gold.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-                    .padding(16.dp)
-            ) {
+            FontainePanel(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "“${alarm.furinaQuote}”",
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = alarm.furinaQuote,
+                    style = MaterialTheme.typography.titleLarge,
                     fontStyle = FontStyle.Italic,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -228,13 +211,13 @@ private fun AlarmRingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(4.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Text(
-                        text = "Tutup Tirai Opera (Matikan Alarm)",
+                        text = "Matikan alarm",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -247,9 +230,9 @@ private fun AlarmRingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
-                    Text("Tunda ${alarm.snoozeMinutes} Menit (${alarm.currentSnoozeCount}/${alarm.maxSnoozeCount})")
+                    Text("Tunda ${alarm.snoozeMinutes} menit (${alarm.currentSnoozeCount}/${alarm.maxSnoozeCount})")
                 }
             }
         }
@@ -268,14 +251,14 @@ private fun MathTrialCard(difficulty: Int, onCleared: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Sidang Matematika ($currentRound / $totalRounds)",
+            text = "Hitung cepat ($currentRound/$totalRounds)",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -291,7 +274,7 @@ private fun MathTrialCard(difficulty: Int, onCleared: () -> Unit) {
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            placeholder = { Text("Masukkan jawaban") }
+            placeholder = { Text("Jawabanmu") }
         )
         if (errorMsg != null) {
             Text(text = errorMsg!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -308,12 +291,12 @@ private fun MathTrialCard(difficulty: Int, onCleared: () -> Unit) {
                         answerInput = ""
                     }
                 } else {
-                    errorMsg = "Jawaban keliru! Fokuskan pikiranmu!"
+                    errorMsg = "Jawaban salah, coba lagi."
                 }
             },
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(4.dp)
         ) {
-            Text("Ajukan Jawaban")
+            Text("Jawab")
         }
     }
 }
@@ -358,14 +341,14 @@ private fun ShakeTrialCard(difficulty: Int, onCleared: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Guncangan Hydro ($shakeCount / $targetShakes)",
+            text = "Guncang ponsel ($shakeCount/$targetShakes)",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -377,7 +360,7 @@ private fun ShakeTrialCard(difficulty: Int, onCleared: () -> Unit) {
                 .clip(RoundedCornerShape(6.dp))
         )
         Text(
-            text = "Guncangkan ponselmu dengan semangat!",
+            text = "Guncang sampai bilah penuh.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -386,13 +369,13 @@ private fun ShakeTrialCard(difficulty: Int, onCleared: () -> Unit) {
 
 @Composable
 private fun SalonMemoryTrialCard(difficulty: Int, onCleared: () -> Unit) {
-    val emblems = listOf("🦀 Crabaletta", "🐙 Chevalmarin", "🎩 Usher", "💧 Mahkota")
+    val emblems = listOf("Crabaletta", "Chevalmarin", "Usher", "Mahkota")
     val seqLength = (difficulty + 2).coerceIn(3, 5)
     val sequence = remember { List(seqLength) { Random.nextInt(0, emblems.size) } }
     var highlightedIndex by remember { mutableIntStateOf(-1) }
     var isShowingSequence by remember { mutableStateOf(true) }
     val userInputs = remember { mutableStateListOf<Int>() }
-    var statusText by remember { mutableStateOf("Perhatikan urutan anggota Salon Solitaire...") }
+    var statusText by remember { mutableStateOf("Perhatikan urutan yang menyala.") }
 
     LaunchedEffect(isShowingSequence) {
         if (isShowingSequence) {
@@ -404,21 +387,21 @@ private fun SalonMemoryTrialCard(difficulty: Int, onCleared: () -> Unit) {
                 delay(250L)
             }
             isShowingSequence = false
-            statusText = "Sekarang ulangi urutannya!"
+            statusText = "Sekarang ulangi urutannya."
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Ujian Salon Solitaire (${userInputs.size}/$seqLength)",
+            text = "Ingat urutan (${userInputs.size}/$seqLength)",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -448,13 +431,13 @@ private fun SalonMemoryTrialCard(difficulty: Int, onCleared: () -> Unit) {
                                         }
                                     } else {
                                         userInputs.clear()
-                                        statusText = "Urutan salah! Perhatikan kembali..."
+                                        statusText = "Salah. Perhatikan sekali lagi."
                                         isShowingSequence = true
                                     }
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(4.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isHighlighted) {
                                     MaterialTheme.colorScheme.tertiary

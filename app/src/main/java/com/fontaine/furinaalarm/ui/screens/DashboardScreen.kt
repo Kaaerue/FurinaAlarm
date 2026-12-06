@@ -1,0 +1,413 @@
+package com.fontaine.furinaalarm.ui.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fontaine.furinaalarm.model.AlarmItem
+import com.fontaine.furinaalarm.model.DayLog
+import com.fontaine.furinaalarm.model.FurinaPresets
+import com.fontaine.furinaalarm.model.TimerUiState
+import com.fontaine.furinaalarm.model.WakeStats
+import com.fontaine.furinaalarm.service.AlarmScheduler
+import com.fontaine.furinaalarm.ui.components.FontaineClock
+import com.fontaine.furinaalarm.ui.components.FontaineDivider
+import com.fontaine.furinaalarm.ui.components.FontainePanel
+import com.fontaine.furinaalarm.ui.components.HydroEmblem
+import com.fontaine.furinaalarm.ui.components.SectionLabel
+import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun DashboardScreen(
+    alarms: List<AlarmItem>,
+    stats: WakeStats,
+    weekLog: List<DayLog>,
+    timer: TimerUiState,
+    modifier: Modifier = Modifier
+) {
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now()
+            delay(1000L)
+        }
+    }
+
+    // Alarm aktif paling dekat, dihitung ulang tiap detik agar hitung mundur selalu benar
+    val activeAlarms = alarms.filter { it.isEnabled }
+    val next: Pair<AlarmItem, Long>? = activeAlarms
+        .map { it to AlarmScheduler.calculateNextTriggerMillis(it, now) }
+        .minByOrNull { it.second }
+
+    val zone = ZoneId.systemDefault()
+    val today = now.toLocalDate()
+    val ringingToday = activeAlarms.count { alarm ->
+        val trigger = AlarmScheduler.calculateNextTriggerMillis(alarm, now)
+        Instant.ofEpochMilli(trigger).atZone(zone).toLocalDate() == today
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        GreetingHeader(now = now)
+
+        NextAlarmPanel(now = now, next = next)
+
+        TodaySummaryPanel(
+            activeCount = activeAlarms.size,
+            totalCount = alarms.size,
+            ringingToday = ringingToday,
+            timer = timer
+        )
+
+        WeekPanel(stats = stats, weekLog = weekLog)
+
+        QuotePanel(date = today)
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun GreetingHeader(now: LocalDateTime) {
+    val greeting = when {
+        now.hour < 11 -> "Selamat pagi"
+        now.hour < 15 -> "Selamat siang"
+        now.hour < 18 -> "Selamat sore"
+        else -> "Selamat malam"
+    }
+    val dateFormatter = remember {
+        DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = greeting,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            text = now.format(dateFormatter).replaceFirstChar { it.uppercase() },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun NextAlarmPanel(now: LocalDateTime, next: Pair<AlarmItem, Long>?) {
+    val accents = LocalFontaineAccents.current
+    FontainePanel(modifier = Modifier.fillMaxWidth()) {
+        SectionLabel("Alarm berikutnya")
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            FontaineClock(now = now)
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (next != null) {
+                    val (alarm, triggerMillis) = next
+                    Text(
+                        text = "Berbunyi dalam",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = formatCountdown(triggerMillis - System.currentTimeMillis()),
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 30.sp,
+                            lineHeight = 36.sp
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = alarm.formattedTime(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = accents.gold
+                    )
+                } else {
+                    Text(
+                        text = "Belum ada alarm aktif",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Nyalakan atau buat alarm di tab Alarm.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        if (next != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            FontaineDivider()
+            Spacer(modifier = Modifier.height(8.dp))
+            val alarm = next.first
+            Text(
+                text = "${alarm.label} · ${alarm.repeatSummary()}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodaySummaryPanel(
+    activeCount: Int,
+    totalCount: Int,
+    ringingToday: Int,
+    timer: TimerUiState
+) {
+    val accents = LocalFontaineAccents.current
+    val timerValue = if (timer.isRunning) {
+        val totalSeconds = timer.remainingMillis / 1000L
+        String.format(Locale.US, "%02d:%02d", totalSeconds / 60L, totalSeconds % 60L)
+    } else {
+        "Siap"
+    }
+
+    FontainePanel(modifier = Modifier.fillMaxWidth()) {
+        SectionLabel("Ringkasan hari ini")
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SummaryItem(
+                value = "$activeCount/$totalCount",
+                caption = "Alarm aktif",
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(40.dp)
+                    .background(accents.cardBorder)
+            )
+            SummaryItem(
+                value = "$ringingToday",
+                caption = "Berbunyi hari ini",
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(40.dp)
+                    .background(accents.cardBorder)
+            )
+            SummaryItem(
+                value = timerValue,
+                caption = "Timer",
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryItem(value: String, caption: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = caption,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun WeekPanel(stats: WakeStats, weekLog: List<DayLog>) {
+    val accents = LocalFontaineAccents.current
+    FontainePanel(modifier = Modifier.fillMaxWidth()) {
+        SectionLabel("Seminggu terakhir")
+        Spacer(modifier = Modifier.height(12.dp))
+
+        WeekChart(week = weekLog)
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LegendDot(color = MaterialTheme.colorScheme.primary, label = "Tepat waktu")
+            LegendDot(color = accents.gold, label = "Pakai snooze")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        FontaineDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            SummaryItem(
+                value = "${stats.currentStreak}",
+                caption = "Streak (hari)",
+                modifier = Modifier.weight(1f)
+            )
+            SummaryItem(
+                value = "${stats.bestStreak}",
+                caption = "Rekor streak",
+                modifier = Modifier.weight(1f)
+            )
+            SummaryItem(
+                value = "${stats.onTimePercentage}%",
+                caption = "Tepat waktu",
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: androidx.compose.ui.graphics.Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(8.dp)
+                .height(8.dp)
+                .background(color)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun WeekChart(week: List<DayLog>) {
+    val accents = LocalFontaineAccents.current
+    val onTimeColor = MaterialTheme.colorScheme.primary
+    val snoozeColor = accents.gold
+    val idleColor = accents.cardBorder
+    val dayNames = remember { mapOf(1 to "Sen", 2 to "Sel", 3 to "Rab", 4 to "Kam", 5 to "Jum", 6 to "Sab", 7 to "Min") }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+        ) {
+            val count = if (week.isEmpty()) 1 else week.size
+            val slot = size.width / count
+            val barWidth = slot * 0.40f
+            week.forEachIndexed { index, day ->
+                val barHeight = when (day.status) {
+                    1 -> size.height
+                    2 -> size.height * 0.55f
+                    else -> 3.dp.toPx()
+                }
+                val color = when (day.status) {
+                    1 -> onTimeColor
+                    2 -> snoozeColor
+                    else -> idleColor
+                }
+                drawRect(
+                    color = color,
+                    topLeft = Offset(slot * index + (slot - barWidth) / 2f, size.height - barHeight),
+                    size = Size(barWidth, barHeight)
+                )
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            week.forEach { day ->
+                Text(
+                    text = dayNames[day.date.dayOfWeek.value] ?: "",
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuotePanel(date: LocalDate) {
+    FontainePanel(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            HydroEmblem(emblemSize = 34.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SectionLabel("Kata Furina hari ini")
+                Text(
+                    text = FurinaPresets.quoteOfTheDay(date),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontStyle = FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+private fun formatCountdown(diffMillis: Long): String {
+    val totalSeconds = (diffMillis.coerceAtLeast(0L)) / 1000L
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+}

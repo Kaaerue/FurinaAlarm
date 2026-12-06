@@ -157,10 +157,10 @@ class AlarmService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Panggilan Sidang Opera (Alarm)",
+                "Alarm berbunyi",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifikasi alarm aktif Furina"
+                description = "Notifikasi saat alarm sedang berbunyi"
                 setSound(null, null)
                 enableVibration(false)
             }
@@ -184,7 +184,7 @@ class AlarmService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_furina_crown)
+            .setSmallIcon(R.drawable.ic_notif_drop)
             .setContentTitle("${alarm.formattedTime()} — ${alarm.label}")
             .setContentText(alarm.furinaQuote)
             .setPriority(NotificationCompat.PRIORITY_MAX)

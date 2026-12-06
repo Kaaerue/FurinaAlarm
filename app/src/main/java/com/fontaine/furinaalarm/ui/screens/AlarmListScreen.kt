@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -30,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.ui.components.AlarmCard
 import com.fontaine.furinaalarm.ui.components.AlarmEditorSheet
-import com.fontaine.furinaalarm.ui.components.FontaineClockHero
+import com.fontaine.furinaalarm.ui.components.HydroEmblem
+import com.fontaine.furinaalarm.ui.theme.FontaineShape
 
 @Composable
 fun AlarmListScreen(
     alarms: List<AlarmItem>,
-    nextUpcoming: Pair<AlarmItem, Long>?,
     onToggleAlarm: (String, Boolean) -> Unit,
     onSaveAlarm: (AlarmItem) -> Unit,
     onDuplicateAlarm: (AlarmItem) -> Unit,
@@ -52,15 +49,10 @@ fun AlarmListScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                FontaineClockHero(nextAlarmPair = nextUpcoming)
-            }
-
-            item {
                 Text(
-                    text = "Daftar Jadwal Sidang (${alarms.size})",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                    text = "Alarm",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
 
@@ -69,11 +61,13 @@ fun AlarmListScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 36.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        HydroEmblem(emblemSize = 44.dp)
                         Text(
-                            text = "Belum ada alarm yang dijadwalkan.\nTekan tombol di bawah untuk memulai pertunjukan!",
+                            text = "Belum ada alarm.\nKetuk tombol di bawah untuk membuat yang pertama.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -97,12 +91,12 @@ fun AlarmListScreen(
             onClick = { isCreatingNew = true },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(18.dp),
+            shape = FontaineShape,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(20.dp),
             icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-            text = { Text("Alarm Baru") }
+            text = { Text("Alarm baru") }
         )
     }
 

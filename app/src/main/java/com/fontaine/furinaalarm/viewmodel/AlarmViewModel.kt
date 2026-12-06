@@ -2,14 +2,21 @@ package com.fontaine.furinaalarm.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.fontaine.furinaalarm.data.AlarmRepository
 import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.model.DayLog
+import com.fontaine.furinaalarm.model.TimerUiState
 import com.fontaine.furinaalarm.model.WakeStats
 import com.fontaine.furinaalarm.service.AlarmScheduler
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AlarmRepository(application)
@@ -17,22 +24,30 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val _alarms = MutableStateFlow<List<AlarmItem>>(emptyList())
     val alarms: StateFlow<List<AlarmItem>> = _alarms.asStateFlow()
 
-    private val _arkheMode = MutableStateFlow(ArkheMode.OUSIA)
+    private val _arkheMode = MutableStateFlow(ArkheMode.PNEUMA)
     val arkheMode: StateFlow<ArkheMode> = _arkheMode.asStateFlow()
 
     private val _stats = MutableStateFlow(WakeStats())
     val stats: StateFlow<WakeStats> = _stats.asStateFlow()
 
+    private val _weekLog = MutableStateFlow<List<DayLog>>(emptyList())
+    val weekLog: StateFlow<List<DayLog>> = _weekLog.asStateFlow()
+
+    private val _timer = MutableStateFlow(TimerUiState())
+    val timer: StateFlow<TimerUiState> = _timer.asStateFlow()
+    private var timerJob: Job? = null
+
     init {
-        refreshAll()
+        reload()
+        AlarmScheduler.rescheduleAll(getApplication(), _alarms.value)
     }
 
-    fun refreshAll() {
-        val loaded = repository.loadAlarms()
-        _alarms.value = loaded
+    /** Muat ulang data dari penyimpanan tanpa menjadwalkan ulang alarm (aman untuk snooze yang tertunda). */
+    fun reload() {
+        _alarms.value = repository.loadAlarms()
         _arkheMode.value = repository.loadArkheMode()
         _stats.value = repository.loadStats()
-        AlarmScheduler.rescheduleAll(getApplication(), loaded)
+        _weekLog.value = repository.loadWeekLog()
     }
 
     fun toggleArkheMode() {
@@ -73,18 +88,48 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     fun duplicateAlarm(alarm: AlarmItem) {
         val copy = alarm.copy(
             id = java.util.UUID.randomUUID().toString(),
-            label = "${alarm.label} (Salinan)",
+            label = "${alarm.label} (salinan)",
             isEnabled = true,
             currentSnoozeCount = 0
         )
         upsertAlarm(copy)
     }
 
-    fun getNextUpcomingTrigger(): Pair<AlarmItem, Long>? {
-        val active = _alarms.value.filter { it.isEnabled }
-        if (active.isEmpty()) return null
-        return active
-            .map { it to AlarmScheduler.calculateNextTriggerMillis(it) }
-            .minByOrNull { it.second }
+    // ---- Timer (disimpan di sini supaya Beranda ikut menampilkan statusnya) ----
+
+    fun selectTimerPreset(name: String, millis: Long) {
+        timerJob?.cancel()
+        _timer.value = TimerUiState(
+            presetName = name,
+            totalMillis = millis,
+            remainingMillis = millis,
+            isRunning = false
+        )
+    }
+
+    fun toggleTimer() {
+        val current = _timer.value
+        if (current.isRunning) {
+            timerJob?.cancel()
+            _timer.value = current.copy(isRunning = false)
+            return
+        }
+        val startFrom = if (current.remainingMillis <= 0L) current.totalMillis else current.remainingMillis
+        val endAt = System.currentTimeMillis() + startFrom
+        _timer.value = current.copy(remainingMillis = startFrom, isRunning = true)
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (true) {
+                delay(200L)
+                val left = (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
+                _timer.value = _timer.value.copy(remainingMillis = left, isRunning = left > 0L)
+                if (left == 0L) break
+            }
+        }
+    }
+
+    fun resetTimer() {
+        timerJob?.cancel()
+        _timer.value = _timer.value.copy(remainingMillis = _timer.value.totalMillis, isRunning = false)
     }
 }

@@ -13,31 +13,32 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,13 +56,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.ui.components.HydroEmblem
 import com.fontaine.furinaalarm.ui.screens.AlarmListScreen
-import com.fontaine.furinaalarm.ui.screens.StatsScreen
+import com.fontaine.furinaalarm.ui.screens.DashboardScreen
 import com.fontaine.furinaalarm.ui.screens.StopwatchScreen
 import com.fontaine.furinaalarm.ui.screens.TimerScreen
 import com.fontaine.furinaalarm.ui.theme.FurinaAlarmTheme
@@ -69,17 +69,24 @@ import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
 import com.fontaine.furinaalarm.viewmodel.AlarmViewModel
 
 class MainActivity : ComponentActivity() {
+    private val alarmViewModel: AlarmViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val viewModel: AlarmViewModel = viewModel()
-            val arkheMode by viewModel.arkheMode.collectAsState()
+            val arkheMode by alarmViewModel.arkheMode.collectAsState()
 
             FurinaAlarmTheme(arkheMode = arkheMode) {
-                FurinaMainApp(viewModel = viewModel)
+                FurinaMainApp(viewModel = alarmViewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Ambil data terbaru (mis. setelah alarm dimatikan) tanpa menjadwalkan ulang apa pun.
+        alarmViewModel.reload()
     }
 }
 
@@ -90,6 +97,8 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val alarms by viewModel.alarms.collectAsState()
     val arkheMode by viewModel.arkheMode.collectAsState()
     val stats by viewModel.stats.collectAsState()
+    val weekLog by viewModel.weekLog.collectAsState()
+    val timer by viewModel.timer.collectAsState()
     val accents = LocalFontaineAccents.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -123,68 +132,64 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 title = {
-                    Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        HydroEmblem(emblemSize = 26.dp)
                         Text(
                             text = "Furina Alarm",
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        Text(
-                            text = "Fontaine Opera • ${arkheMode.subtitle}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 },
                 actions = {
-                    // Arkhe Ousia / Pneuma Toggle Pill
-                    Row(
-                        modifier = Modifier
-                            .padding(end = 14.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(1.dp, accents.gold.copy(alpha = 0.6f), CircleShape)
-                            .clickable { viewModel.toggleArkheMode() }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                    IconButton(onClick = { viewModel.toggleArkheMode() }) {
                         Icon(
-                            imageVector = if (arkheMode == ArkheMode.OUSIA) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                            contentDescription = "Ganti Arkhe",
-                            tint = accents.gold,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = arkheMode.displayName,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            imageVector = if (arkheMode == ArkheMode.OUSIA) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = "Ganti tema",
+                            tint = accents.gold
                         )
                     }
                 }
             )
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                val navItems = listOf(
-                    "Alarm" to Icons.Rounded.Alarm,
-                    "Timer" to Icons.Rounded.HourglassBottom,
-                    "Stopwatch" to Icons.Rounded.Timer,
-                    "Statistik" to Icons.Rounded.BarChart
-                )
-                navItems.forEachIndexed { index, (label, icon) ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = {
-                            selectedTab = index
-                            viewModel.refreshAll()
-                        },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) }
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(accents.cardBorder)
+                ) { }
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    val navItems = listOf(
+                        "Beranda" to Icons.Rounded.Home,
+                        "Alarm" to Icons.Rounded.Alarm,
+                        "Timer" to Icons.Rounded.HourglassBottom,
+                        "Stopwatch" to Icons.Rounded.Timer
                     )
+                    navItems.forEachIndexed { index, (label, icon) ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = {
+                                selectedTab = index
+                                viewModel.reload()
+                            },
+                            icon = { Icon(icon, contentDescription = label) },
+                            label = { Text(label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -199,7 +204,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.errorContainer)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -233,17 +238,26 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
             }
 
             when (selectedTab) {
-                0 -> AlarmListScreen(
+                0 -> DashboardScreen(
                     alarms = alarms,
-                    nextUpcoming = viewModel.getNextUpcomingTrigger(),
+                    stats = stats,
+                    weekLog = weekLog,
+                    timer = timer
+                )
+                1 -> AlarmListScreen(
+                    alarms = alarms,
                     onToggleAlarm = { id, enabled -> viewModel.toggleAlarmEnabled(id, enabled) },
                     onSaveAlarm = { saved -> viewModel.upsertAlarm(saved) },
                     onDuplicateAlarm = { dup -> viewModel.duplicateAlarm(dup) },
                     onDeleteAlarm = { del -> viewModel.deleteAlarm(del) }
                 )
-                1 -> TimerScreen()
-                2 -> StopwatchScreen()
-                3 -> StatsScreen(stats = stats)
+                2 -> TimerScreen(
+                    state = timer,
+                    onSelectPreset = { name, millis -> viewModel.selectTimerPreset(name, millis) },
+                    onToggle = { viewModel.toggleTimer() },
+                    onReset = { viewModel.resetTimer() }
+                )
+                3 -> StopwatchScreen()
             }
         }
     }
