@@ -169,5 +169,7 @@ fun TimerScreen(
                 Text(if (state.isRunning) "Jeda" else "Mulai")
             }
         }
+
+        Spacer(modifier = Modifier.size(80.dp))
     }
 }

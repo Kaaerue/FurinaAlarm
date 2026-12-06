@@ -6,7 +6,10 @@ Aplikasi alarm native Android (Kotlin, Jetpack Compose, Material 3) dengan tampi
 - **Beranda**: jam analog angka Romawi, hitung mundur ke alarm berikutnya, ringkasan hari ini (alarm aktif, bunyi hari ini, timer), grafik tujuh hari terakhir, streak, dan kata Furina hari ini.
 - **Alarm**: ulangi per hari, label, kata-kata Furina, nada sendiri, volume naik bertahap, pola getar, tunda (snooze).
 - **Misi bangun**: hitung cepat, guncang ponsel, atau ingat urutan sebelum alarm bisa dimatikan.
-- **Timer** dan **Stopwatch** dengan lap.
+- **Timer** tetap berjalan saat aplikasi ditutup (notifikasi hitung mundur) dan **Stopwatch** dengan lap.
+- **Widget** layar utama: alarm berikutnya dengan hitung mundur.
+- **Pengingat tidur**: notifikasi sebelum waktu tidur, dihitung dari alarm terdekat dan target jam tidur.
+- **Navigasi melayang** berbentuk kapsul.
 - **Tema** siang (terang) dan malam (gelap).
 
 ## Cara Build APK

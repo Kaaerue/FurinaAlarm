@@ -159,6 +159,18 @@ class AlarmRepository(context: Context) {
         prefs.edit().putBoolean("dynamic_color", enabled).apply()
     }
 
+    fun loadSleepReminder(): Boolean = prefs.getBoolean("sleep_reminder", false)
+
+    fun saveSleepReminder(enabled: Boolean) {
+        prefs.edit().putBoolean("sleep_reminder", enabled).apply()
+    }
+
+    fun loadSleepHours(): Int = prefs.getInt("sleep_hours", 8)
+
+    fun saveSleepHours(hours: Int) {
+        prefs.edit().putInt("sleep_hours", hours).apply()
+    }
+
     fun loadTimerSound(): Boolean = prefs.getBoolean("timer_sound", true)
 
     fun saveTimerSound(enabled: Boolean) {

@@ -102,7 +102,7 @@ fun DashboardScreen(
 
         QuotePanel(date = today)
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(96.dp))
     }
 }
 

@@ -14,8 +14,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,10 +41,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -56,8 +58,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.fontaine.furinaalarm.model.ArkheMode
 import com.fontaine.furinaalarm.ui.components.HydroEmblem
@@ -104,6 +109,8 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val timer by viewModel.timer.collectAsState()
     val timerSound by viewModel.timerSound.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
+    val sleepReminder by viewModel.sleepReminder.collectAsState()
+    val sleepHours by viewModel.sleepHours.collectAsState()
     val accents = LocalFontaineAccents.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -159,52 +166,14 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     }
                 }
             )
-        },
-        bottomBar = {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(accents.cardBorder)
-                ) { }
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    val navItems = listOf(
-                        "Beranda" to Icons.Rounded.Home,
-                        "Alarm" to Icons.Rounded.Alarm,
-                        "Timer" to Icons.Rounded.HourglassBottom,
-                        "Stopwatch" to Icons.Rounded.Timer,
-                        "Setelan" to Icons.Rounded.SettingsIcon
-                    )
-                    navItems.forEachIndexed { index, (label, icon) ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = {
-                                selectedTab = index
-                                viewModel.reload()
-                            },
-                            icon = { Icon(icon, contentDescription = label) },
-                            label = { Text(label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    }
-                }
-            }
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             if (needsExactAlarmPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Row(
                     modifier = Modifier
@@ -268,11 +237,92 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     arkheMode = arkheMode,
                     dynamicColor = dynamicColor,
                     timerSoundEnabled = timerSound,
+                    sleepReminder = sleepReminder,
+                    sleepHours = sleepHours,
+                    onSleepReminderChange = { enabled -> viewModel.setSleepReminder(enabled) },
+                    onSleepHoursChange = { hours -> viewModel.setSleepHours(hours) },
                     onSelectMode = { mode -> viewModel.setArkheMode(mode) },
                     onDynamicColorChange = { enabled -> viewModel.setDynamicColor(enabled) },
                     onTimerSoundChange = { enabled -> viewModel.setTimerSound(enabled) },
                     onResetStats = { viewModel.resetStats() }
                 )
+            }
+        }
+
+        FloatingNavBar(
+            items = listOf(
+                "Beranda" to Icons.Rounded.Home,
+                "Alarm" to Icons.Rounded.Alarm,
+                "Timer" to Icons.Rounded.HourglassBottom,
+                "Stopwatch" to Icons.Rounded.Timer,
+                "Setelan" to Icons.Rounded.SettingsIcon
+            ),
+            selectedIndex = selectedTab,
+            onSelect = { index ->
+                selectedTab = index
+                viewModel.reload()
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+        )
+        }
+    }
+}
+
+/** Bilah navigasi melayang berbentuk kapsul; tab terpilih menampilkan labelnya. */
+@Composable
+private fun FloatingNavBar(
+    items: List<Pair<String, ImageVector>>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accents = LocalFontaineAccents.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(36.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 10.dp,
+        border = BorderStroke(1.dp, accents.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEachIndexed { index, (label, icon) ->
+                val selected = index == selectedIndex
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                        )
+                        .clickable { onSelect(index) }
+                        .padding(horizontal = if (selected) 12.dp else 10.dp, vertical = 10.dp)
+                        .animateContentSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    if (selected) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 12.sp),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }

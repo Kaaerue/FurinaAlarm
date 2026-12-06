@@ -102,6 +102,7 @@ class AlarmRingActivity : ComponentActivity() {
                                 if (it.id == alarm.id) it.copy(isEnabled = false, currentSnoozeCount = 0) else it
                             }
                             repo.saveAlarms(all)
+                            AlarmScheduler.onScheduleChanged(this)
                         } else {
                             val reset = alarm.copy(currentSnoozeCount = 0)
                             val all = repo.loadAlarms().map { if (it.id == alarm.id) reset else it }

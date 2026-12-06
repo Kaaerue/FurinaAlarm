@@ -10,7 +10,8 @@ import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.TimerUiState
 import com.fontaine.furinaalarm.model.WakeStats
 import com.fontaine.furinaalarm.service.AlarmScheduler
-import com.fontaine.furinaalarm.service.TimerAlert
+import com.fontaine.furinaalarm.service.SleepReminder
+import com.fontaine.furinaalarm.service.TimerService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,12 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _weekLog = MutableStateFlow<List<DayLog>>(emptyList())
     val weekLog: StateFlow<List<DayLog>> = _weekLog.asStateFlow()
+
+    private val _sleepReminder = MutableStateFlow(false)
+    val sleepReminder: StateFlow<Boolean> = _sleepReminder.asStateFlow()
+
+    private val _sleepHours = MutableStateFlow(8)
+    val sleepHours: StateFlow<Int> = _sleepHours.asStateFlow()
 
     private val _dynamicColor = MutableStateFlow(false)
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
@@ -56,6 +63,20 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         _weekLog.value = repository.loadWeekLog()
         _timerSound.value = repository.loadTimerSound()
         _dynamicColor.value = repository.loadDynamicColor()
+        _sleepReminder.value = repository.loadSleepReminder()
+        _sleepHours.value = repository.loadSleepHours()
+    }
+
+    fun setSleepReminder(enabled: Boolean) {
+        _sleepReminder.value = enabled
+        repository.saveSleepReminder(enabled)
+        SleepReminder.reschedule(getApplication())
+    }
+
+    fun setSleepHours(hours: Int) {
+        _sleepHours.value = hours
+        repository.saveSleepHours(hours)
+        SleepReminder.reschedule(getApplication())
     }
 
     fun setDynamicColor(enabled: Boolean) {
@@ -128,6 +149,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTimerPreset(name: String, millis: Long) {
         timerJob?.cancel()
+        TimerService.stop(getApplication())
         _timer.value = TimerUiState(
             presetName = name,
             totalMillis = millis,
@@ -140,28 +162,28 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         val current = _timer.value
         if (current.isRunning) {
             timerJob?.cancel()
+            TimerService.stop(getApplication())
             _timer.value = current.copy(isRunning = false)
             return
         }
         val startFrom = if (current.remainingMillis <= 0L) current.totalMillis else current.remainingMillis
         val endAt = System.currentTimeMillis() + startFrom
         _timer.value = current.copy(remainingMillis = startFrom, isRunning = true)
+        TimerService.start(getApplication(), endAt, current.presetName)
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while (true) {
                 delay(200L)
                 val left = (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
                 _timer.value = _timer.value.copy(remainingMillis = left, isRunning = left > 0L)
-                if (left == 0L) {
-                    if (_timerSound.value) TimerAlert.fire(getApplication())
-                    break
-                }
+                if (left == 0L) break
             }
         }
     }
 
     fun resetTimer() {
         timerJob?.cancel()
+        TimerService.stop(getApplication())
         _timer.value = _timer.value.copy(remainingMillis = _timer.value.totalMillis, isRunning = false)
     }
 }

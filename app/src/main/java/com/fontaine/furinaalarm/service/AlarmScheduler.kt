@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import com.fontaine.furinaalarm.MainActivity
 import com.fontaine.furinaalarm.model.AlarmItem
+import com.fontaine.furinaalarm.widget.NextAlarmWidgetProvider
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
@@ -55,6 +56,12 @@ object AlarmScheduler {
         }
     }
 
+    /** Dipanggil setelah jadwal berubah: segarkan widget dan hitung ulang pengingat tidur. */
+    fun onScheduleChanged(context: Context) {
+        runCatching { NextAlarmWidgetProvider.refresh(context) }
+        runCatching { SleepReminder.reschedule(context) }
+    }
+
     fun scheduleAlarm(context: Context, alarm: AlarmItem) {
         if (!alarm.isEnabled) {
             cancelAlarm(context, alarm)
@@ -62,6 +69,7 @@ object AlarmScheduler {
         }
         val triggerAtMillis = calculateNextTriggerMillis(alarm)
         scheduleExactAt(context, alarm.id, triggerAtMillis, isSnooze = false)
+        onScheduleChanged(context)
     }
 
     fun scheduleSnooze(context: Context, alarm: AlarmItem) {
@@ -130,6 +138,7 @@ object AlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(pendingIntent)
+        onScheduleChanged(context)
     }
 
     fun rescheduleAll(context: Context, alarms: List<AlarmItem>) {

@@ -73,6 +73,10 @@ fun SettingsScreen(
     arkheMode: ArkheMode,
     dynamicColor: Boolean,
     timerSoundEnabled: Boolean,
+    sleepReminder: Boolean,
+    sleepHours: Int,
+    onSleepReminderChange: (Boolean) -> Unit,
+    onSleepHoursChange: (Int) -> Unit,
     onSelectMode: (ArkheMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onTimerSoundChange: (Boolean) -> Unit,
@@ -215,6 +219,59 @@ fun SettingsScreen(
                         uncheckedBorderColor = accents.cardBorder
                     )
                 )
+            }
+        }
+
+        FontainePanel(modifier = Modifier.fillMaxWidth()) {
+            SectionLabel("Pengingat tidur")
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Ingatkan waktu tidur",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Notifikasi 30 menit sebelum waktu tidur, dihitung dari alarm terdekat.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = sleepReminder,
+                    onCheckedChange = onSleepReminderChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.surface,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        uncheckedBorderColor = accents.cardBorder
+                    )
+                )
+            }
+            if (sleepReminder) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Target tidur",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(6, 7, 8, 9).forEach { hours ->
+                        FilterChip(
+                            selected = sleepHours == hours,
+                            onClick = { onSleepHoursChange(hours) },
+                            label = { Text("$hours jam") },
+                            shape = FontaineShape
+                        )
+                    }
+                }
             }
         }
 
@@ -416,7 +473,7 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(96.dp))
     }
 
     if (confirmReset) {
