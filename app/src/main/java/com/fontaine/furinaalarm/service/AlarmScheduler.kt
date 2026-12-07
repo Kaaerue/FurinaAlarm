@@ -11,6 +11,7 @@ import com.fontaine.furinaalarm.widget.NextAlarmWidgetProvider
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -30,6 +31,13 @@ object AlarmScheduler {
     }
 
     private fun computeNext(alarm: AlarmItem, now: LocalDateTime): Long {
+        val fixedDate = alarm.dateOverride?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (fixedDate != null) {
+            val at = fixedDate.atTime(alarm.hour, alarm.minute)
+            if (at.isAfter(now)) {
+                return at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            }
+        }
         var candidate = now
             .withHour(alarm.hour)
             .withMinute(alarm.minute)

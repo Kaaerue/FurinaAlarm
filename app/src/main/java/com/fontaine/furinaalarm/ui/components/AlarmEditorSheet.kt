@@ -84,6 +84,8 @@ fun AlarmEditorSheet(
         mutableStateOf(initialAlarm?.furinaQuote ?: FurinaPresets.quotes.first())
     }
     var repeatDays by remember { mutableStateOf(initialAlarm?.repeatDays ?: emptySet()) }
+    var specificDate by remember { mutableStateOf(initialAlarm?.dateOverride) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var missionType by remember { mutableStateOf(initialAlarm?.missionType ?: WakeMissionType.NONE) }
     var missionDifficulty by remember { mutableIntStateOf(initialAlarm?.missionDifficulty ?: 2) }
     var snoozeMinutes by remember { mutableIntStateOf(initialAlarm?.snoozeMinutes ?: 10) }
@@ -208,6 +210,7 @@ fun AlarmEditorSheet(
                                 )
                                 .clickable {
                                     repeatDays = if (selected) repeatDays - dayNum else repeatDays + dayNum
+                                    specificDate = null
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -221,6 +224,25 @@ fun AlarmEditorSheet(
                         }
                     }
                 }
+            }
+
+            OutlinedButton(
+                onClick = { showDatePicker = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    specificDate?.let { tr("Tanggal tertentu: $it", "Specific date: $it") }
+                        ?: tr("Atau pilih tanggal tertentu", "Or pick a specific date")
+                )
+            }
+            if (specificDate != null) {
+                Text(
+                    text = tr("Hapus tanggal (kembali ke alarm biasa)", "Clear date (back to a normal alarm)"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { specificDate = null }
+                )
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
@@ -379,7 +401,8 @@ fun AlarmEditorSheet(
                             furinaQuote = furinaQuote.ifBlank { FurinaPresets.quotes.first() },
                             isEnabled = true,
                             skipDate = null,
-                            repeatDays = repeatDays,
+                            repeatDays = if (specificDate != null) emptySet() else repeatDays,
+                            dateOverride = specificDate,
                             missionType = missionType,
                             missionDifficulty = missionDifficulty,
                             snoozeMinutes = snoozeMinutes,
@@ -396,6 +419,36 @@ fun AlarmEditorSheet(
                     Text(tr("Simpan", "Save"))
                 }
             }
+        }
+    }
+
+    if (showDatePicker) {
+        val zeroUtc = java.time.ZoneOffset.UTC
+        val pickerState = androidx.compose.material3.rememberDatePickerState(
+            initialSelectedDateMillis = (specificDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+                ?: java.time.LocalDate.now())
+                .atStartOfDay(zeroUtc).toInstant().toEpochMilli()
+        )
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            specificDate = java.time.Instant.ofEpochMilli(millis).atZone(zeroUtc).toLocalDate().toString()
+                            repeatDays = emptySet()
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text(tr("Pilih", "Select")) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showDatePicker = false }) {
+                    Text(tr("Batal", "Cancel"))
+                }
+            }
+        ) {
+            androidx.compose.material3.DatePicker(state = pickerState)
         }
     }
 }

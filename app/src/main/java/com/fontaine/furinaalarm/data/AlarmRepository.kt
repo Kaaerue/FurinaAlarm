@@ -49,7 +49,8 @@ class AlarmRepository(context: Context) {
                         }.getOrDefault(VibrationPattern.GENTLE_WAVE),
                         ringtoneUri = obj.optString("ringtoneUri", "").ifBlank { null },
                         ringtoneTitle = obj.optString("ringtoneTitle", "Nada bawaan"),
-                        skipDate = obj.optString("skipDate", "").ifBlank { null }
+                        skipDate = obj.optString("skipDate", "").ifBlank { null },
+                        dateOverride = obj.optString("dateOverride", "").ifBlank { null }
                     )
                 )
             }
@@ -80,6 +81,7 @@ class AlarmRepository(context: Context) {
                 put("ringtoneUri", alarm.ringtoneUri ?: "")
                 put("ringtoneTitle", alarm.ringtoneTitle)
                 put("skipDate", alarm.skipDate ?: "")
+                put("dateOverride", alarm.dateOverride ?: "")
             }
             array.put(obj)
         }

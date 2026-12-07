@@ -172,7 +172,7 @@ fun AlarmCard(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (alarm.isEnabled) {
+                if (alarm.isEnabled && alarm.dateOverride == null) {
                     IconButton(onClick = onToggleSkip, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.SkipNext,

@@ -23,6 +23,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ fun TimerScreen(
     onSelectPreset: (String, Long) -> Unit,
     onToggle: () -> Unit,
     onReset: () -> Unit,
+    onPomodoroChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val accents = LocalFontaineAccents.current
@@ -126,6 +128,33 @@ fun TimerScreen(
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = tr("Mode Pomodoro", "Pomodoro mode"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (state.pomodoro) {
+                            (if (state.onBreak) tr("Istirahat", "Break") else tr("Fokus", "Focus")) +
+                                " · " + tr("putaran ${state.pomodoroRound}", "round ${state.pomodoroRound}")
+                        } else {
+                            tr("Fokus 25 menit, istirahat 5 menit, bergantian otomatis.", "25 min focus, 5 min break, switching automatically.")
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = state.pomodoro, onCheckedChange = onPomodoroChange)
+            }
+        }
+
+        if (!state.pomodoro) FontainePanel(modifier = Modifier.fillMaxWidth()) {
             SectionLabel(tr("Durasi · 時間", "Duration"))
             Spacer(modifier = Modifier.size(10.dp))
             FlowRow(

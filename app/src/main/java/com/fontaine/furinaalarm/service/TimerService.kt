@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.fontaine.furinaalarm.MainActivity
 import com.fontaine.furinaalarm.R
 import com.fontaine.furinaalarm.data.AlarmRepository
+import com.fontaine.furinaalarm.model.Pomodoro
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +41,19 @@ class TimerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        val phase = if (intent?.getBooleanExtra(EXTRA_POMODORO, false) == true) {
+            Pomodoro.Phase(
+                name,
+                0L,
+                intent.getBooleanExtra(EXTRA_ON_BREAK, false),
+                intent.getIntExtra(EXTRA_ROUND, 1)
+            )
+        } else null
+        begin(endAt, name, phase)
+        return START_NOT_STICKY
+    }
 
+    private fun begin(endAt: Long, name: String, phase: Pomodoro.Phase?) {
         createChannels()
         val notification = buildRunningNotification(name, endAt)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -52,17 +65,24 @@ class TimerService : Service() {
         job?.cancel()
         job = scope.launch {
             delay((endAt - System.currentTimeMillis()).coerceAtLeast(0L))
-            finishTimer(name)
+            finishTimer(name, phase)
         }
-        return START_NOT_STICKY
     }
 
-    private suspend fun finishTimer(name: String) {
+    private suspend fun finishTimer(name: String, phase: Pomodoro.Phase?) {
         if (AlarmRepository(this).loadTimerSound()) {
             TimerAlert.fire(this)
         }
-        stopForeground(STOP_FOREGROUND_REMOVE)
         val manager = getSystemService(NotificationManager::class.java)
+        if (phase != null) {
+            // Mode Pomodoro: lanjut otomatis ke fase berikutnya tanpa menghentikan layanan.
+            manager.notify(ID_DONE, buildDoneNotification(name))
+            delay(1_500L)
+            val next = Pomodoro.next(phase)
+            begin(System.currentTimeMillis() + next.millis, next.name, next)
+            return
+        }
+        stopForeground(STOP_FOREGROUND_REMOVE)
         manager.notify(ID_DONE, buildDoneNotification(name))
         // Beri waktu agar bunyi singkatnya selesai sebelum layanan berhenti.
         delay(6_500L)
@@ -139,11 +159,24 @@ class TimerService : Service() {
         private const val ID_DONE = 4102
         private const val EXTRA_END_AT = "end_at"
         private const val EXTRA_NAME = "name"
+        private const val EXTRA_POMODORO = "pomodoro"
+        private const val EXTRA_ON_BREAK = "on_break"
+        private const val EXTRA_ROUND = "round"
 
-        fun start(context: Context, endAtMillis: Long, name: String) {
+        fun start(
+            context: Context,
+            endAtMillis: Long,
+            name: String,
+            pomodoro: Boolean = false,
+            onBreak: Boolean = false,
+            round: Int = 1
+        ) {
             val intent = Intent(context, TimerService::class.java)
                 .putExtra(EXTRA_END_AT, endAtMillis)
                 .putExtra(EXTRA_NAME, name)
+                .putExtra(EXTRA_POMODORO, pomodoro)
+                .putExtra(EXTRA_ON_BREAK, onBreak)
+                .putExtra(EXTRA_ROUND, round)
             runCatching { ContextCompat.startForegroundService(context, intent) }
         }
 

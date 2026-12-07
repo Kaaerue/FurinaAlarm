@@ -238,7 +238,8 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     state = timer,
                     onSelectPreset = { name, millis -> viewModel.selectTimerPreset(name, millis) },
                     onToggle = { viewModel.toggleTimer() },
-                    onReset = { viewModel.resetTimer() }
+                    onReset = { viewModel.resetTimer() },
+                    onPomodoroChange = { enabled -> viewModel.setPomodoro(enabled) }
                 )
                 3 -> StopwatchScreen()
                 4 -> SettingsScreen(

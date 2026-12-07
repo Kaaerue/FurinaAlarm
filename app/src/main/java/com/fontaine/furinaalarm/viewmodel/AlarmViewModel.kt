@@ -9,6 +9,7 @@ import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
 import com.fontaine.furinaalarm.model.DayLog
+import com.fontaine.furinaalarm.model.Pomodoro
 import com.fontaine.furinaalarm.model.TimerUiState
 import com.fontaine.furinaalarm.model.WakeStats
 import com.fontaine.furinaalarm.service.AlarmScheduler
@@ -230,9 +231,38 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val startFrom = if (current.remainingMillis <= 0L) current.totalMillis else current.remainingMillis
+        runCountdown(startFrom, startService = true)
+    }
+
+    /** Mode Pomodoro: fokus dan istirahat bergantian otomatis. */
+    fun setPomodoro(enabled: Boolean) {
+        timerJob?.cancel()
+        TimerService.stop(getApplication())
+        _timer.value = if (enabled) {
+            val first = Pomodoro.first()
+            TimerUiState(
+                presetName = first.name,
+                totalMillis = first.millis,
+                remainingMillis = first.millis,
+                pomodoro = true,
+                onBreak = false,
+                pomodoroRound = first.round
+            )
+        } else {
+            TimerUiState()
+        }
+    }
+
+    private fun runCountdown(startFrom: Long, startService: Boolean) {
+        val current = _timer.value
         val endAt = System.currentTimeMillis() + startFrom
         _timer.value = current.copy(remainingMillis = startFrom, isRunning = true)
-        TimerService.start(getApplication(), endAt, current.presetName)
+        if (startService) {
+            TimerService.start(
+                getApplication(), endAt, current.presetName,
+                pomodoro = current.pomodoro, onBreak = current.onBreak, round = current.pomodoroRound
+            )
+        }
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while (true) {
@@ -240,6 +270,20 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
                 val left = (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
                 _timer.value = _timer.value.copy(remainingMillis = left, isRunning = left > 0L)
                 if (left == 0L) break
+            }
+            if (_timer.value.pomodoro) {
+                // Layanan timer memulai fase berikutnya sendiri; tampilan menyusul dengan jeda yang sama.
+                delay(1_500L)
+                val c = _timer.value
+                val next = Pomodoro.next(Pomodoro.Phase(c.presetName, c.totalMillis, c.onBreak, c.pomodoroRound))
+                _timer.value = c.copy(
+                    presetName = next.name,
+                    totalMillis = next.millis,
+                    remainingMillis = next.millis,
+                    onBreak = next.onBreak,
+                    pomodoroRound = next.round
+                )
+                runCountdown(next.millis, startService = false)
             }
         }
     }

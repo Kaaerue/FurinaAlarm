@@ -48,11 +48,20 @@ data class AlarmItem(
     val vibrationPattern: VibrationPattern = VibrationPattern.GENTLE_WAVE,
     val ringtoneUri: String? = null,
     val ringtoneTitle: String = "Nada bawaan",
-    val skipDate: String? = null // yyyy-MM-dd; kemunculan alarm di tanggal ini dilewati
+    val skipDate: String? = null, // yyyy-MM-dd; kemunculan alarm di tanggal ini dilewati
+    val dateOverride: String? = null // yyyy-MM-dd; alarm sekali jalan di tanggal tertentu
 ) {
     fun formattedTime(): String = String.format("%02d:%02d", hour, minute)
 
     fun repeatSummary(english: Boolean = false): String {
+        dateOverride?.let { raw ->
+            runCatching {
+                val locale = if (english) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag("id-ID")
+                return LocalDate.parse(raw).format(
+                    java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                )
+            }
+        }
         if (repeatDays.isEmpty()) return if (english) "Once" else "Sekali"
         if (repeatDays.size == 7) return if (english) "Every day" else "Setiap hari"
         if (repeatDays == setOf(1, 2, 3, 4, 5)) return if (english) "Mon–Fri" else "Sen–Jum"
@@ -121,5 +130,21 @@ data class TimerUiState(
     val presetName: String = TimerPresets.items[2].first,
     val totalMillis: Long = TimerPresets.items[2].second,
     val remainingMillis: Long = TimerPresets.items[2].second,
-    val isRunning: Boolean = false
+    val isRunning: Boolean = false,
+    val pomodoro: Boolean = false,
+    val onBreak: Boolean = false,
+    val pomodoroRound: Int = 1
 )
+
+/** Siklus Pomodoro: fokus 25 menit, istirahat 5 menit, dan istirahat panjang 15 menit setiap putaran ke-4. */
+object Pomodoro {
+    data class Phase(val name: String, val millis: Long, val onBreak: Boolean, val round: Int)
+
+    fun first() = Phase("Fokus 25 mnt", 25 * 60_000L, false, 1)
+
+    fun next(current: Phase): Phase = when {
+        current.onBreak -> Phase("Fokus 25 mnt", 25 * 60_000L, false, current.round + 1)
+        current.round % 4 == 0 -> Phase("Istirahat panjang 15 mnt", 15 * 60_000L, true, current.round)
+        else -> Phase("Istirahat 5 mnt", 5 * 60_000L, true, current.round)
+    }
+}
