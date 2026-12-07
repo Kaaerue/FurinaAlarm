@@ -1,5 +1,7 @@
 package com.fontaine.furinaalarm.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.fontaine.furinaalarm.ui.tr
 import com.fontaine.furinaalarm.ui.isEnglish
 import androidx.compose.foundation.Canvas
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fontaine.furinaalarm.model.AlarmItem
+import com.fontaine.furinaalarm.model.DayCount
 import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.FurinaPresets
 import com.fontaine.furinaalarm.model.TimerUiState
@@ -58,6 +61,7 @@ fun DashboardScreen(
     alarms: List<AlarmItem>,
     stats: WakeStats,
     weekLog: List<DayLog>,
+    pomodoroWeek: List<DayCount>,
     timer: TimerUiState,
     modifier: Modifier = Modifier
 ) {
@@ -101,6 +105,8 @@ fun DashboardScreen(
         )
 
         WeekPanel(stats = stats, weekLog = weekLog)
+
+        PomodoroPanel(week = pomodoroWeek)
 
         QuotePanel(date = today)
 
@@ -323,6 +329,63 @@ private fun WeekPanel(stats: WakeStats, weekLog: List<DayLog>) {
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+}
+
+@Composable
+private fun PomodoroPanel(week: List<DayCount>) {
+    val accents = LocalFontaineAccents.current
+    val total = week.sumOf { it.count }
+    val maxCount = (week.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
+    val barColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    FontainePanel(modifier = Modifier.fillMaxWidth()) {
+        SectionLabel(tr("Sesi fokus · 集中", "Focus sessions"))
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(88.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            week.forEach { day ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Text(
+                        text = if (day.count > 0) "${day.count}" else "",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accents.gold
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height((6 + 52 * day.count / maxCount).dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (day.count > 0) barColor else trackColor)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = com.fontaine.furinaalarm.ui.dayShort(day.date.dayOfWeek.value).take(1),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = if (total == 0) {
+                tr("Belum ada sesi fokus. Nyalakan mode Pomodoro di tab Timer.", "No focus sessions yet. Turn on Pomodoro mode in the Timer tab.")
+            } else {
+                tr("$total sesi fokus (25 menit) dalam 7 hari terakhir.", "$total focus sessions (25 min) in the last 7 days.")
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

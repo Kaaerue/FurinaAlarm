@@ -111,6 +111,12 @@ object FurinaPresets {
         quotes[date.dayOfYear % quotes.size]
 }
 
+/** Jumlah sesi fokus Pomodoro yang selesai pada satu hari. */
+data class DayCount(
+    val date: LocalDate,
+    val count: Int
+)
+
 /** Catatan satu hari: 0 = belum ada data, 1 = tepat waktu, 2 = memakai snooze. */
 data class DayLog(
     val date: LocalDate,

@@ -1,5 +1,6 @@
 package com.fontaine.furinaalarm.ui.components
 
+import com.fontaine.furinaalarm.R
 import com.fontaine.furinaalarm.ui.tr
 import com.fontaine.furinaalarm.ui.dayShort
 import com.fontaine.furinaalarm.ui.localTitle
@@ -327,6 +328,39 @@ fun AlarmEditorSheet(
                     style = MaterialTheme.typography.titleMedium
                 )
 
+                val packageName = context.packageName
+                val builtInTones = listOf(
+                    Triple(tr("Tetesan Fontaine", "Fontaine droplets"), R.raw.furina_tetesan, "Tetesan Fontaine"),
+                    Triple(tr("Lonceng opera", "Opera bells"), R.raw.furina_lonceng, "Lonceng opera"),
+                    Triple(tr("Harpa salon", "Salon harp"), R.raw.furina_harpa, "Harpa salon")
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = ringtoneUri == null,
+                        onClick = {
+                            ringtoneUri = null
+                            ringtoneTitle = "Nada bawaan"
+                        },
+                        label = { Text(tr("Bawaan HP", "Phone default")) },
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    builtInTones.forEach { (label, resId, storedTitle) ->
+                        val uriString = "android.resource://$packageName/$resId"
+                        FilterChip(
+                            selected = ringtoneUri == uriString,
+                            onClick = {
+                                ringtoneUri = uriString
+                                ringtoneTitle = storedTitle
+                            },
+                            label = { Text(label) },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                }
+
                 OutlinedButton(
                     onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth(),
@@ -338,7 +372,7 @@ fun AlarmEditorSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text(tr("Nada: $ringtoneTitle", "Tone: $ringtoneTitle"))
+                    Text(tr("Nada: $ringtoneTitle · pilih dari file", "Tone: $ringtoneTitle · pick from file"))
                 }
 
                 Text(

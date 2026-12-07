@@ -4,6 +4,7 @@ import android.content.Context
 import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.model.DayCount
 import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.VibrationPattern
 import com.fontaine.furinaalarm.model.WakeMissionType
@@ -158,6 +159,39 @@ class AlarmRepository(context: Context) {
         }
     }
 
+    // Sesi fokus Pomodoro selesai per hari, disimpan sebagai "yyyy-MM-dd:jumlah" dipisah koma.
+    private fun readPomodoroLog(): MutableMap<String, Int> {
+        val raw = prefs.getString("pomodoro_log", "") ?: ""
+        val map = linkedMapOf<String, Int>()
+        raw.split(",").forEach { entry ->
+            val parts = entry.split(":")
+            if (parts.size == 2) {
+                val count = parts[1].toIntOrNull()
+                if (count != null) map[parts[0]] = count
+            }
+        }
+        return map
+    }
+
+    fun recordPomodoroDone() {
+        val map = readPomodoroLog()
+        val today = LocalDate.now().toString()
+        map[today] = (map[today] ?: 0) + 1
+        val encoded = map.entries.sortedBy { it.key }.takeLast(60)
+            .joinToString(",") { "${it.key}:${it.value}" }
+        prefs.edit().putString("pomodoro_log", encoded).apply()
+    }
+
+    /** Tujuh hari terakhir, dari yang terlama sampai hari ini. */
+    fun loadPomodoroWeek(): List<DayCount> {
+        val map = readPomodoroLog()
+        val today = LocalDate.now()
+        return (6 downTo 0).map { back ->
+            val date = today.minusDays(back.toLong())
+            DayCount(date = date, count = map[date.toString()] ?: 0)
+        }
+    }
+
     fun loadDynamicColor(): Boolean = prefs.getBoolean("dynamic_color", false)
 
     fun saveDynamicColor(enabled: Boolean) {
@@ -243,6 +277,7 @@ class AlarmRepository(context: Context) {
             .remove("stat_streak")
             .remove("stat_best_streak")
             .remove("wake_log")
+            .remove("pomodoro_log")
             .apply()
     }
 

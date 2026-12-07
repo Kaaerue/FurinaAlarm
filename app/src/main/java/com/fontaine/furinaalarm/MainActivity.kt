@@ -118,6 +118,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val sleepReminder by viewModel.sleepReminder.collectAsState()
     val sleepHours by viewModel.sleepHours.collectAsState()
     val language by viewModel.language.collectAsState()
+    val pomodoroWeek by viewModel.pomodoroWeek.collectAsState()
     val accents = LocalFontaineAccents.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -224,6 +225,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     alarms = alarms,
                     stats = stats,
                     weekLog = weekLog,
+                    pomodoroWeek = pomodoroWeek,
                     timer = timer
                 )
                 1 -> AlarmListScreen(

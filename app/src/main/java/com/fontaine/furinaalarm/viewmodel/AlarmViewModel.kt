@@ -8,6 +8,7 @@ import com.fontaine.furinaalarm.data.AlarmRepository
 import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.model.DayCount
 import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.Pomodoro
 import com.fontaine.furinaalarm.model.TimerUiState
@@ -41,6 +42,9 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val _weekLog = MutableStateFlow<List<DayLog>>(emptyList())
     val weekLog: StateFlow<List<DayLog>> = _weekLog.asStateFlow()
 
+    private val _pomodoroWeek = MutableStateFlow<List<DayCount>>(emptyList())
+    val pomodoroWeek: StateFlow<List<DayCount>> = _pomodoroWeek.asStateFlow()
+
     private val _sleepReminder = MutableStateFlow(false)
     val sleepReminder: StateFlow<Boolean> = _sleepReminder.asStateFlow()
 
@@ -71,6 +75,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         _arkheMode.value = repository.loadArkheMode()
         _stats.value = repository.loadStats()
         _weekLog.value = repository.loadWeekLog()
+        _pomodoroWeek.value = repository.loadPomodoroWeek()
         _timerSound.value = repository.loadTimerSound()
         _dynamicColor.value = repository.loadDynamicColor()
         _sleepReminder.value = repository.loadSleepReminder()
@@ -114,6 +119,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         repository.resetStats()
         _stats.value = repository.loadStats()
         _weekLog.value = repository.loadWeekLog()
+        _pomodoroWeek.value = repository.loadPomodoroWeek()
     }
 
     fun toggleArkheMode() {

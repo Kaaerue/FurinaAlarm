@@ -75,6 +75,7 @@ class TimerService : Service() {
         }
         val manager = getSystemService(NotificationManager::class.java)
         if (phase != null) {
+            if (!phase.onBreak) AlarmRepository(this).recordPomodoroDone()
             // Mode Pomodoro: lanjut otomatis ke fase berikutnya tanpa menghentikan layanan.
             manager.notify(ID_DONE, buildDoneNotification(name))
             delay(1_500L)
