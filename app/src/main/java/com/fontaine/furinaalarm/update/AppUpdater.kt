@@ -23,7 +23,7 @@ data class ReleaseInfo(
 )
 
 /**
- * Pembaruan lewat GitHub Releases. Tag rilis berbentuk "v1.0.N" dan N sama dengan versionCode APK.
+ * Pembaruan lewat GitHub Releases. Tag rilis berbentuk "v1.5.N" dan N sama dengan versionCode APK.
  */
 object AppUpdater {
     private const val LATEST_URL = "https://api.github.com/repos/Kaaerue/FurinaAlarm/releases/latest"
@@ -79,7 +79,7 @@ object AppUpdater {
         val dir = File(context.cacheDir, "updates")
         dir.mkdirs()
         dir.listFiles()?.forEach { it.delete() }
-        val target = File(dir, "FurinaAlarm-v1.0.${release.versionNumber}.apk")
+        val target = File(dir, "FurinaAlarm-update-${release.versionNumber}.apk")
 
         val connection = URL(release.apkUrl).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000

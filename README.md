@@ -27,7 +27,7 @@ gradle assembleDebug -Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2
 Hasil APK berada di: `app/build/outputs/apk/debug/app-debug.apk`
 
 ### 2. Menggunakan GitHub Actions (rilis otomatis)
-Setiap push ke `main` membangun APK **release** yang ditandatangani, lalu menerbitkannya sebagai GitHub Release (`v1.0.N`, N = nomor run). Aplikasi memeriksa rilis terbaru lewat **Setelan > Pembaruan** dan bisa memasangnya langsung.
+Setiap push ke `main` membangun APK **release** yang ditandatangani, lalu menerbitkannya sebagai GitHub Release (`v1.5.N`, N = nomor run). Aplikasi memeriksa rilis terbaru lewat **Setelan > Pembaruan** dan bisa memasangnya langsung.
 
 Agar semua build memakai kunci yang sama (supaya bisa saling menimpa), tambahkan empat secret di **Settings > Secrets and variables > Actions**:
 
