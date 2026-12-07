@@ -2,6 +2,7 @@ package com.fontaine.furinaalarm.data
 
 import android.content.Context
 import com.fontaine.furinaalarm.model.AlarmItem
+import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
 import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.VibrationPattern
@@ -47,7 +48,8 @@ class AlarmRepository(context: Context) {
                             VibrationPattern.valueOf(obj.optString("vibrationPattern", "GENTLE_WAVE"))
                         }.getOrDefault(VibrationPattern.GENTLE_WAVE),
                         ringtoneUri = obj.optString("ringtoneUri", "").ifBlank { null },
-                        ringtoneTitle = obj.optString("ringtoneTitle", "Nada bawaan")
+                        ringtoneTitle = obj.optString("ringtoneTitle", "Nada bawaan"),
+                        skipDate = obj.optString("skipDate", "").ifBlank { null }
                     )
                 )
             }
@@ -77,6 +79,7 @@ class AlarmRepository(context: Context) {
                 put("vibrationPattern", alarm.vibrationPattern.name)
                 put("ringtoneUri", alarm.ringtoneUri ?: "")
                 put("ringtoneTitle", alarm.ringtoneTitle)
+                put("skipDate", alarm.skipDate ?: "")
             }
             array.put(obj)
         }
@@ -170,6 +173,59 @@ class AlarmRepository(context: Context) {
     fun saveSleepHours(hours: Int) {
         prefs.edit().putInt("sleep_hours", hours).apply()
     }
+
+    fun loadLanguage(): AppLanguage {
+        val name = prefs.getString("language", AppLanguage.ID.name) ?: AppLanguage.ID.name
+        return runCatching { AppLanguage.valueOf(name) }.getOrDefault(AppLanguage.ID)
+    }
+
+    fun saveLanguage(language: AppLanguage) {
+        prefs.edit().putString("language", language.name).apply()
+    }
+
+    /** Seluruh alarm dan pengaturan dalam satu teks JSON. */
+    fun exportBackup(): String {
+        loadAlarms() // memastikan data awal sudah tersimpan
+        val alarmsArray = JSONArray(prefs.getString("alarms_json", "[]") ?: "[]")
+        val settings = JSONObject().apply {
+            put("arkhe_mode", loadArkheMode().name)
+            put("dynamic_color", loadDynamicColor())
+            put("timer_sound", loadTimerSound())
+            put("sleep_reminder", loadSleepReminder())
+            put("sleep_hours", loadSleepHours())
+            put("language", loadLanguage().name)
+        }
+        return JSONObject().apply {
+            put("app", "FurinaAlarm")
+            put("version", 1)
+            put("alarms", alarmsArray)
+            put("settings", settings)
+        }.toString(2)
+    }
+
+    /** Mengembalikan true bila berkas valid dan sudah diterapkan. */
+    fun importBackup(raw: String): Boolean = runCatching {
+        val root = JSONObject(raw)
+        require(root.optString("app") == "FurinaAlarm")
+        val alarms = root.getJSONArray("alarms")
+        for (i in 0 until alarms.length()) {
+            val item = alarms.getJSONObject(i)
+            item.getString("id")
+            item.getInt("hour")
+            item.getInt("minute")
+        }
+        val editor = prefs.edit().putString("alarms_json", alarms.toString())
+        root.optJSONObject("settings")?.let { s ->
+            if (s.has("arkhe_mode")) editor.putString("arkhe_mode", s.getString("arkhe_mode"))
+            if (s.has("dynamic_color")) editor.putBoolean("dynamic_color", s.getBoolean("dynamic_color"))
+            if (s.has("timer_sound")) editor.putBoolean("timer_sound", s.getBoolean("timer_sound"))
+            if (s.has("sleep_reminder")) editor.putBoolean("sleep_reminder", s.getBoolean("sleep_reminder"))
+            if (s.has("sleep_hours")) editor.putInt("sleep_hours", s.getInt("sleep_hours").coerceIn(4, 12))
+            if (s.has("language")) editor.putString("language", s.getString("language"))
+        }
+        editor.apply()
+        true
+    }.getOrDefault(false)
 
     fun loadTimerSound(): Boolean = prefs.getBoolean("timer_sound", true)
 

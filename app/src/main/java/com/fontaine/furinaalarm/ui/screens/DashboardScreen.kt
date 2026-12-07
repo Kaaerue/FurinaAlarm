@@ -1,5 +1,7 @@
 package com.fontaine.furinaalarm.ui.screens
 
+import com.fontaine.furinaalarm.ui.tr
+import com.fontaine.furinaalarm.ui.isEnglish
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -109,13 +111,17 @@ fun DashboardScreen(
 @Composable
 private fun GreetingHeader(now: LocalDateTime) {
     val greeting = when {
-        now.hour < 11 -> "Selamat pagi"
-        now.hour < 15 -> "Selamat siang"
-        now.hour < 18 -> "Selamat sore"
-        else -> "Selamat malam"
+        now.hour < 11 -> tr("Ohayō · Selamat pagi", "Good morning")
+        now.hour < 15 -> tr("Konnichiwa · Selamat siang", "Good afternoon")
+        now.hour < 18 -> tr("Konnichiwa · Selamat sore", "Good evening")
+        else -> tr("Konbanwa · Selamat malam", "Good night")
     }
-    val dateFormatter = remember {
-        DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
+    val english = isEnglish()
+    val dateFormatter = remember(english) {
+        DateTimeFormatter.ofPattern(
+            "EEEE, d MMMM yyyy",
+            if (english) Locale.ENGLISH else Locale.forLanguageTag("id-ID")
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -135,7 +141,7 @@ private fun GreetingHeader(now: LocalDateTime) {
 private fun NextAlarmPanel(now: LocalDateTime, next: Pair<AlarmItem, Long>?) {
     val accents = LocalFontaineAccents.current
     FontainePanel(modifier = Modifier.fillMaxWidth()) {
-        SectionLabel("Alarm berikutnya")
+        SectionLabel(tr("Alarm berikutnya · 次のアラーム", "Next alarm"))
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(
@@ -152,7 +158,7 @@ private fun NextAlarmPanel(now: LocalDateTime, next: Pair<AlarmItem, Long>?) {
                 if (next != null) {
                     val (alarm, triggerMillis) = next
                     Text(
-                        text = "Berbunyi dalam",
+                        text = tr("Berbunyi dalam", "Rings in"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -171,12 +177,12 @@ private fun NextAlarmPanel(now: LocalDateTime, next: Pair<AlarmItem, Long>?) {
                     )
                 } else {
                     Text(
-                        text = "Belum ada alarm aktif",
+                        text = tr("Belum ada alarm aktif", "No active alarms"),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Nyalakan atau buat alarm di tab Alarm.",
+                        text = tr("Nyalakan atau buat alarm di tab Alarm.", "Turn one on or create one in the Alarm tab."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -190,7 +196,7 @@ private fun NextAlarmPanel(now: LocalDateTime, next: Pair<AlarmItem, Long>?) {
             Spacer(modifier = Modifier.height(8.dp))
             val alarm = next.first
             Text(
-                text = "${alarm.label} · ${alarm.repeatSummary()}",
+                text = "${alarm.label} · ${alarm.repeatSummary(isEnglish())}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -210,11 +216,11 @@ private fun TodaySummaryPanel(
         val totalSeconds = timer.remainingMillis / 1000L
         String.format(Locale.US, "%02d:%02d", totalSeconds / 60L, totalSeconds % 60L)
     } else {
-        "Siap"
+        tr("Siap", "Ready")
     }
 
     FontainePanel(modifier = Modifier.fillMaxWidth()) {
-        SectionLabel("Ringkasan hari ini")
+        SectionLabel(tr("Ringkasan hari ini · 今日", "Today"))
         Spacer(modifier = Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -222,7 +228,7 @@ private fun TodaySummaryPanel(
         ) {
             SummaryItem(
                 value = "$activeCount/$totalCount",
-                caption = "Alarm aktif",
+                caption = tr("Alarm aktif", "Active alarms"),
                 modifier = Modifier.weight(1f)
             )
             Box(
@@ -233,7 +239,7 @@ private fun TodaySummaryPanel(
             )
             SummaryItem(
                 value = "$ringingToday",
-                caption = "Berbunyi hari ini",
+                caption = tr("Berbunyi hari ini", "Ringing today"),
                 modifier = Modifier.weight(1f)
             )
             Box(
@@ -244,7 +250,7 @@ private fun TodaySummaryPanel(
             )
             SummaryItem(
                 value = timerValue,
-                caption = "Timer",
+                caption = tr("Timer", "Timer"),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -276,22 +282,22 @@ private fun SummaryItem(value: String, caption: String, modifier: Modifier = Mod
 private fun WeekPanel(stats: WakeStats, weekLog: List<DayLog>) {
     val accents = LocalFontaineAccents.current
     FontainePanel(modifier = Modifier.fillMaxWidth()) {
-        SectionLabel("Seminggu terakhir")
+        SectionLabel(tr("Seminggu terakhir · 今週", "Last 7 days"))
         Spacer(modifier = Modifier.height(12.dp))
 
         WeekChart(week = weekLog)
 
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LegendDot(color = MaterialTheme.colorScheme.primary, label = "Tepat waktu")
-            LegendDot(color = accents.gold, label = "Pakai snooze")
+            LegendDot(color = MaterialTheme.colorScheme.primary, label = tr("Tepat waktu", "On time"))
+            LegendDot(color = accents.gold, label = tr("Pakai snooze", "Used snooze"))
         }
 
         val onTimeDays = weekLog.count { it.status == 1 }
         val snoozeDays = weekLog.count { it.status == 2 }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Minggu ini: $onTimeDays hari tepat waktu, $snoozeDays hari pakai snooze.",
+            text = tr("Minggu ini: $onTimeDays hari tepat waktu, $snoozeDays hari pakai snooze.", "This week: $onTimeDays days on time, $snoozeDays days with snooze."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -303,17 +309,17 @@ private fun WeekPanel(stats: WakeStats, weekLog: List<DayLog>) {
         Row(modifier = Modifier.fillMaxWidth()) {
             SummaryItem(
                 value = "${stats.currentStreak}",
-                caption = "Streak (hari)",
+                caption = tr("Streak (hari)", "Streak (days)"),
                 modifier = Modifier.weight(1f)
             )
             SummaryItem(
                 value = "${stats.bestStreak}",
-                caption = "Rekor streak",
+                caption = tr("Rekor streak", "Best streak"),
                 modifier = Modifier.weight(1f)
             )
             SummaryItem(
                 value = "${stats.onTimePercentage}%",
-                caption = "Tepat waktu",
+                caption = tr("Tepat waktu", "On time"),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -403,7 +409,7 @@ private fun QuotePanel(date: LocalDate) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                SectionLabel("Kata Furina hari ini")
+                SectionLabel(tr("Kata Furina hari ini · 今日の言葉", "Furina says today"))
                 Text(
                     text = FurinaPresets.quoteOfTheDay(date),
                     style = MaterialTheme.typography.titleLarge,

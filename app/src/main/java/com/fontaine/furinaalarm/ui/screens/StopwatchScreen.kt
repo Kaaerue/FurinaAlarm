@@ -1,5 +1,6 @@
 package com.fontaine.furinaalarm.ui.screens
 
+import com.fontaine.furinaalarm.ui.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -70,7 +71,7 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Stopwatch",
+            text = tr("Stopwatch · ストップウォッチ", "Stopwatch"),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -115,7 +116,7 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.size(6.dp))
-                Text(if (isRunning) "Lap" else "Reset")
+                Text(if (isRunning) tr("Lap", "Lap") else tr("Reset", "Reset"))
             }
 
             Button(
@@ -128,7 +129,7 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.size(6.dp))
-                Text(if (isRunning) "Jeda" else "Mulai")
+                Text(if (isRunning) tr("Jeda", "Pause") else tr("Mulai", "Start"))
             }
         }
 

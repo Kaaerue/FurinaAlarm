@@ -29,6 +29,7 @@ import com.fontaine.furinaalarm.ui.components.AlarmCard
 import com.fontaine.furinaalarm.ui.components.AlarmEditorSheet
 import com.fontaine.furinaalarm.ui.components.HydroEmblem
 import com.fontaine.furinaalarm.ui.theme.FontaineShape
+import com.fontaine.furinaalarm.ui.tr
 
 @Composable
 fun AlarmListScreen(
@@ -37,6 +38,7 @@ fun AlarmListScreen(
     onSaveAlarm: (AlarmItem) -> Unit,
     onDuplicateAlarm: (AlarmItem) -> Unit,
     onDeleteAlarm: (AlarmItem) -> Unit,
+    onToggleSkip: (AlarmItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
@@ -50,7 +52,7 @@ fun AlarmListScreen(
         ) {
             item {
                 Text(
-                    text = "Alarm",
+                    text = tr("Alarm · アラーム", "Alarms"),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -67,7 +69,7 @@ fun AlarmListScreen(
                     ) {
                         HydroEmblem(emblemSize = 44.dp)
                         Text(
-                            text = "Belum ada alarm.\nKetuk tombol di bawah untuk membuat yang pertama.",
+                            text = tr("Belum ada alarm.\nKetuk tombol di bawah untuk membuat yang pertama.", "No alarms yet.\nTap the button below to create your first one."),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -81,7 +83,8 @@ fun AlarmListScreen(
                         onToggle = { enabled -> onToggleAlarm(alarm.id, enabled) },
                         onClick = { editingAlarm = alarm },
                         onDuplicate = { onDuplicateAlarm(alarm) },
-                        onDelete = { onDeleteAlarm(alarm) }
+                        onDelete = { onDeleteAlarm(alarm) },
+                        onToggleSkip = { onToggleSkip(alarm) }
                     )
                 }
             }
@@ -96,7 +99,7 @@ fun AlarmListScreen(
                 .align(Alignment.BottomEnd)
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 108.dp),
             icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-            text = { Text("Alarm baru") }
+            text = { Text(tr("Alarm baru", "New alarm")) }
         )
     }
 

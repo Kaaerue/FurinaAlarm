@@ -10,6 +10,9 @@ Aplikasi alarm native Android (Kotlin, Jetpack Compose, Material 3) dengan tampi
 - **Widget** layar utama: alarm berikutnya dengan hitung mundur.
 - **Pengingat tidur**: notifikasi sebelum waktu tidur, dihitung dari alarm terdekat dan target jam tidur.
 - **Navigasi melayang** berbentuk kapsul.
+- **Lewati sekali**: lewati kemunculan alarm berikutnya tanpa menghapusnya.
+- **Backup dan pemulihan** alarm dan setelan ke berkas JSON.
+- **Bahasa**: Indonesia (diselipi bahasa Jepang) atau English.
 - **Tema** siang (terang) dan malam (gelap).
 
 ## Cara Build APK

@@ -10,12 +10,26 @@ import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.widget.NextAlarmWidgetProvider
 import java.time.DayOfWeek
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 object AlarmScheduler {
 
     fun calculateNextTriggerMillis(alarm: AlarmItem, now: LocalDateTime = LocalDateTime.now()): Long {
+        var millis = computeNext(alarm, now)
+        val skip = alarm.skipDate
+        if (skip != null) {
+            val zone = ZoneId.systemDefault()
+            val triggerAt = Instant.ofEpochMilli(millis).atZone(zone)
+            if (triggerAt.toLocalDate().toString() == skip) {
+                millis = computeNext(alarm, triggerAt.toLocalDateTime())
+            }
+        }
+        return millis
+    }
+
+    private fun computeNext(alarm: AlarmItem, now: LocalDateTime): Long {
         var candidate = now
             .withHour(alarm.hour)
             .withMinute(alarm.minute)

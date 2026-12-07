@@ -6,6 +6,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +47,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.fontaine.furinaalarm.R
+import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.ui.isEnglish
+import com.fontaine.furinaalarm.ui.tr
 import com.fontaine.furinaalarm.ui.components.FontaineDivider
 import com.fontaine.furinaalarm.ui.components.FontainePanel
 import com.fontaine.furinaalarm.ui.components.HydroEmblem
@@ -75,6 +81,10 @@ fun SettingsScreen(
     timerSoundEnabled: Boolean,
     sleepReminder: Boolean,
     sleepHours: Int,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onExportBackup: (Uri, (Boolean) -> Unit) -> Unit,
+    onImportBackup: (Uri, (Boolean) -> Unit) -> Unit,
     onSleepReminderChange: (Boolean) -> Unit,
     onSleepHoursChange: (Int) -> Unit,
     onSelectMode: (ArkheMode) -> Unit,
@@ -89,6 +99,36 @@ fun SettingsScreen(
     var updateState by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
     val scope = rememberCoroutineScope()
     val installedCode = remember { AppUpdater.installedVersionCode(context) }
+    val english = isEnglish()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            onExportBackup(uri) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) (if (english) "Backup saved." else "Backup tersimpan.")
+                    else (if (english) "Backup failed." else "Backup gagal."),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            onImportBackup(uri) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) (if (english) "Backup restored." else "Backup dipulihkan.")
+                    else (if (english) "That file is not a valid Furina Alarm backup." else "Berkas ini bukan backup Furina Alarm yang valid."),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     fun checkForUpdate() {
         updateState = UpdateState.Checking
@@ -101,7 +141,7 @@ fun SettingsScreen(
                     UpdateState.UpToDate
                 }
             } catch (e: Exception) {
-                UpdateState.Failed("Tidak bisa memeriksa pembaruan. Periksa koneksi internet.")
+                UpdateState.Failed(if (english) "Could not check for updates. Check your internet connection." else "Tidak bisa memeriksa pembaruan. Periksa koneksi internet.")
             }
         }
     }
@@ -115,7 +155,7 @@ fun SettingsScreen(
                 }
                 UpdateState.Ready(file)
             } catch (e: Exception) {
-                UpdateState.Failed("Unduhan gagal. Coba lagi.")
+                UpdateState.Failed(if (english) "Download failed. Try again." else "Unduhan gagal. Coba lagi.")
             }
         }
     }
@@ -132,25 +172,25 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Setelan",
+            text = tr("Setelan · 設定", "Settings"),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Tampilan")
+            SectionLabel(tr("Tampilan · 表示", "Appearance"))
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = arkheMode == ArkheMode.PNEUMA,
                     onClick = { onSelectMode(ArkheMode.PNEUMA) },
-                    label = { Text("Siang (terang)") },
+                    label = { Text(tr("Siang (terang)", "Day (light)")) },
                     shape = FontaineShape
                 )
                 FilterChip(
                     selected = arkheMode == ArkheMode.OUSIA,
                     onClick = { onSelectMode(ArkheMode.OUSIA) },
-                    label = { Text("Malam (gelap)") },
+                    label = { Text(tr("Malam (gelap)", "Night (dark)")) },
                     shape = FontaineShape
                 )
             }
@@ -163,12 +203,12 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Warna dinamis (Material You)",
+                            text = tr("Warna dinamis (Material You)", "Dynamic color (Material You)"),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Ikuti warna wallpaper HP-mu.",
+                            text = tr("Ikuti warna wallpaper HP-mu.", "Follow your wallpaper colors."),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -189,7 +229,22 @@ fun SettingsScreen(
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Timer")
+            SectionLabel(tr("Bahasa · 言語", "Language"))
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppLanguage.values().forEach { option ->
+                    FilterChip(
+                        selected = language == option,
+                        onClick = { onLanguageChange(option) },
+                        label = { Text(option.label) },
+                        shape = FontaineShape
+                    )
+                }
+            }
+        }
+
+        FontainePanel(modifier = Modifier.fillMaxWidth()) {
+            SectionLabel(tr("Timer", "Timer"))
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -198,12 +253,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Bunyi saat timer selesai",
+                        text = tr("Bunyi saat timer selesai", "Sound when timer ends"),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Nada dan getar singkat saat hitung mundur habis.",
+                        text = tr("Nada dan getar singkat saat hitung mundur habis.", "A short tone and vibration when the countdown ends."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -223,7 +278,7 @@ fun SettingsScreen(
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Pengingat tidur")
+            SectionLabel(tr("Pengingat tidur · 就寝", "Sleep reminder"))
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -232,12 +287,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Ingatkan waktu tidur",
+                        text = tr("Ingatkan waktu tidur", "Remind me to sleep"),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Notifikasi 30 menit sebelum waktu tidur, dihitung dari alarm terdekat.",
+                        text = tr("Notifikasi 30 menit sebelum waktu tidur, dihitung dari alarm terdekat.", "A notification 30 minutes before bedtime, based on your nearest alarm."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -257,7 +312,7 @@ fun SettingsScreen(
             if (sleepReminder) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Target tidur",
+                    text = tr("Target tidur", "Sleep goal"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -267,7 +322,7 @@ fun SettingsScreen(
                         FilterChip(
                             selected = sleepHours == hours,
                             onClick = { onSleepHoursChange(hours) },
-                            label = { Text("$hours jam") },
+                            label = { Text(if (english) "$hours h" else "$hours jam") },
                             shape = FontaineShape
                         )
                     }
@@ -276,10 +331,10 @@ fun SettingsScreen(
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Pembaruan")
+            SectionLabel(tr("Pembaruan · 更新", "Updates"))
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Versi terpasang: ${appVersion(context)} (build $installedCode)",
+                text = tr("Versi terpasang: ${appVersion(context)} (build $installedCode)", "Installed version: ${appVersion(context)} (build $installedCode)"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -288,25 +343,25 @@ fun SettingsScreen(
             when (val state = updateState) {
                 is UpdateState.Idle -> {
                     OutlinedButton(onClick = { checkForUpdate() }, shape = FontaineShape) {
-                        Text("Periksa pembaruan")
+                        Text(tr("Periksa pembaruan", "Check for updates"))
                     }
                 }
                 is UpdateState.Checking -> {
                     Text(
-                        text = "Memeriksa pembaruan...",
+                        text = tr("Memeriksa pembaruan...", "Checking for updates..."),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 is UpdateState.UpToDate -> {
                     Text(
-                        text = "Aplikasi sudah versi terbaru.",
+                        text = tr("Aplikasi sudah versi terbaru.", "The app is up to date."),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(onClick = { checkForUpdate() }, shape = FontaineShape) {
-                        Text("Periksa lagi")
+                        Text(tr("Periksa lagi", "Check again"))
                     }
                 }
                 is UpdateState.Available -> {
@@ -317,12 +372,12 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(onClick = { downloadUpdate(state.release) }, shape = FontaineShape) {
-                        Text("Unduh pembaruan")
+                        Text(tr("Unduh pembaruan", "Download update"))
                     }
                 }
                 is UpdateState.Downloading -> {
                     Text(
-                        text = "Mengunduh... ${(state.progress * 100).toInt()}%",
+                        text = tr("Mengunduh... ${(state.progress * 100).toInt()}%", "Downloading... ${(state.progress * 100).toInt()}%"),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -336,7 +391,7 @@ fun SettingsScreen(
                 }
                 is UpdateState.Ready -> {
                     Text(
-                        text = "Unduhan selesai. Android akan meminta konfirmasi pemasangan.",
+                        text = tr("Unduhan selesai. Android akan meminta konfirmasi pemasangan.", "Download complete. Android will ask you to confirm the install."),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -351,12 +406,12 @@ fun SettingsScreen(
                         },
                         shape = FontaineShape
                     ) {
-                        Text("Pasang sekarang")
+                        Text(tr("Pasang sekarang", "Install now"))
                     }
                     if (!AppUpdater.canInstall(context)) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Izinkan aplikasi ini memasang aplikasi lain dulu, lalu kembali dan ketuk Pasang lagi.",
+                            text = tr("Izinkan aplikasi ini memasang aplikasi lain dulu, lalu kembali dan ketuk Pasang lagi.", "Allow this app to install other apps first, then come back and tap Install again."),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -370,27 +425,27 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(onClick = { checkForUpdate() }, shape = FontaineShape) {
-                        Text("Coba lagi")
+                        Text(tr("Coba lagi", "Try again"))
                     }
                 }
             }
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Izin dan keandalan alarm")
+            SectionLabel(tr("Izin dan keandalan alarm", "Permissions and reliability"))
             Spacer(modifier = Modifier.height(4.dp))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 SettingLink(
-                    title = "Alarm presisi",
-                    subtitle = "Supaya alarm berbunyi tepat di menitnya.",
+                    title = tr("Alarm presisi", "Exact alarms"),
+                    subtitle = tr("Supaya alarm berbunyi tepat di menitnya.", "So alarms ring right on the minute."),
                     onClick = {
                         openSafely(context, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                     }
                 )
             }
             SettingLink(
-                title = "Notifikasi",
-                subtitle = "Atur notifikasi alarm dan layar penuh.",
+                title = tr("Notifikasi", "Notifications"),
+                subtitle = tr("Atur notifikasi alarm dan layar penuh.", "Manage alarm and full-screen notifications."),
                 onClick = {
                     openSafely(
                         context,
@@ -400,8 +455,8 @@ fun SettingsScreen(
                 }
             )
             SettingLink(
-                title = "Hemat baterai",
-                subtitle = "Bebaskan aplikasi ini agar alarm tidak ditunda sistem.",
+                title = tr("Hemat baterai", "Battery optimization"),
+                subtitle = tr("Bebaskan aplikasi ini agar alarm tidak ditunda sistem.", "Exempt this app so the system does not delay alarms."),
                 onClick = {
                     openSafely(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
@@ -409,17 +464,33 @@ fun SettingsScreen(
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Data")
+            SectionLabel(tr("Backup · バックアップ", "Backup"))
             Spacer(modifier = Modifier.height(4.dp))
             SettingLink(
-                title = "Reset statistik",
-                subtitle = "Hapus streak dan catatan tujuh hari terakhir.",
+                title = tr("Ekspor backup", "Export backup"),
+                subtitle = tr("Simpan semua alarm dan setelan ke satu berkas.", "Save all alarms and settings to a single file."),
+                onClick = { exportLauncher.launch("furina-alarm-backup.json") }
+            )
+            FontaineDivider()
+            SettingLink(
+                title = tr("Pulihkan backup", "Restore backup"),
+                subtitle = tr("Ganti alarm dan setelan sekarang dengan isi berkas backup.", "Replace current alarms and settings with a backup file."),
+                onClick = { importLauncher.launch(arrayOf("*/*")) }
+            )
+        }
+
+        FontainePanel(modifier = Modifier.fillMaxWidth()) {
+            SectionLabel(tr("Data · データ", "Data"))
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingLink(
+                title = tr("Reset statistik", "Reset statistics"),
+                subtitle = tr("Hapus streak dan catatan tujuh hari terakhir.", "Clear your streak and the last seven days."),
                 onClick = { confirmReset = true }
             )
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Tentang")
+            SectionLabel(tr("Tentang · について", "About"))
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -433,7 +504,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Versi ${appVersion(context)}",
+                        text = tr("Versi ${appVersion(context)}", "Version ${appVersion(context)}"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -479,8 +550,8 @@ fun SettingsScreen(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset statistik?") },
-            text = { Text("Streak, rekor, dan catatan tujuh hari terakhir akan dihapus. Alarm tidak ikut terhapus.") },
+            title = { Text(tr("Reset statistik?", "Reset statistics?")) },
+            text = { Text(tr("Streak, rekor, dan catatan tujuh hari terakhir akan dihapus. Alarm tidak ikut terhapus.", "Your streak, best streak and last seven days will be cleared. Alarms are not deleted.")) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -488,12 +559,12 @@ fun SettingsScreen(
                         confirmReset = false
                     }
                 ) {
-                    Text("Reset")
+                    Text(tr("Reset", "Reset"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmReset = false }) {
-                    Text("Batal")
+                    Text(tr("Batal", "Cancel"))
                 }
             }
         )

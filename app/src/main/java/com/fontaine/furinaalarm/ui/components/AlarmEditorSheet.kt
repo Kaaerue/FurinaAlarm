@@ -1,5 +1,9 @@
 package com.fontaine.furinaalarm.ui.components
 
+import com.fontaine.furinaalarm.ui.tr
+import com.fontaine.furinaalarm.ui.dayShort
+import com.fontaine.furinaalarm.ui.localTitle
+import com.fontaine.furinaalarm.ui.localDescription
 import android.media.RingtoneManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -125,7 +129,7 @@ fun AlarmEditorSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = if (initialAlarm == null) "Alarm baru" else "Ubah alarm",
+                text = if (initialAlarm == null) tr("Alarm baru", "New alarm") else tr("Ubah alarm", "Edit alarm"),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -140,7 +144,7 @@ fun AlarmEditorSheet(
             OutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
-                label = { Text("Label") },
+                label = { Text(tr("Label", "Label")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
@@ -154,11 +158,11 @@ fun AlarmEditorSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Kata-kata Furina",
+                        text = tr("Kata-kata Furina", "Furina's words"),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Acak",
+                        text = tr("Acak", "Shuffle"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
@@ -184,14 +188,15 @@ fun AlarmEditorSheet(
             // Repeat Days
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Ulangi",
+                    text = tr("Ulangi", "Repeat"),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    FurinaPresets.dayLabels.forEach { (dayNum, shortName) ->
+                    FurinaPresets.dayLabels.forEach { (dayNum, _) ->
+                        val shortName = dayShort(dayNum)
                         val selected = repeatDays.contains(dayNum)
                         Box(
                             modifier = Modifier
@@ -223,7 +228,7 @@ fun AlarmEditorSheet(
             // Anti-Oversleep Mission ("Ujian Opera Epiclese")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Misi bangun",
+                    text = tr("Misi bangun · 起床ミッション", "Wake-up mission"),
                     style = MaterialTheme.typography.titleMedium
                 )
                 WakeMissionType.entries.forEach { type ->
@@ -249,12 +254,12 @@ fun AlarmEditorSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = type.title,
+                                text = type.localTitle(),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = type.description,
+                                text = type.localDescription(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -276,11 +281,11 @@ fun AlarmEditorSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Tingkat:",
+                            text = tr("Tingkat:", "Level:"),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
-                        listOf(1 to "Mudah", 2 to "Sedang", 3 to "Sulit").forEach { (lvl, text) ->
+                        listOf(1 to tr("Mudah", "Easy"), 2 to tr("Sedang", "Medium"), 3 to tr("Sulit", "Hard")).forEach { (lvl, text) ->
                             FilterChip(
                                 selected = missionDifficulty == lvl,
                                 onClick = { missionDifficulty = lvl },
@@ -296,7 +301,7 @@ fun AlarmEditorSheet(
             // Audio, Crescendo, Vibration & Snooze
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Suara dan getar",
+                    text = tr("Suara dan getar", "Sound and vibration"),
                     style = MaterialTheme.typography.titleMedium
                 )
 
@@ -311,11 +316,11 @@ fun AlarmEditorSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Nada: $ringtoneTitle")
+                    Text(tr("Nada: $ringtoneTitle", "Tone: $ringtoneTitle"))
                 }
 
                 Text(
-                    text = "Volume naik bertahap: ${crescendoSeconds} detik",
+                    text = tr("Volume naik bertahap: ${crescendoSeconds} detik", "Volume fades in over ${crescendoSeconds} seconds"),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Slider(
@@ -326,7 +331,7 @@ fun AlarmEditorSheet(
                 )
 
                 Text(
-                    text = "Tunda (snooze): $snoozeMinutes menit",
+                    text = tr("Tunda (snooze): $snoozeMinutes menit", "Snooze: $snoozeMinutes minutes"),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -340,7 +345,7 @@ fun AlarmEditorSheet(
                 }
 
                 Text(
-                    text = "Pola Getaran",
+                    text = tr("Pola getar", "Vibration pattern"),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -348,7 +353,7 @@ fun AlarmEditorSheet(
                         FilterChip(
                             selected = vibrationPattern == pat,
                             onClick = { vibrationPattern = pat },
-                            label = { Text(pat.title) }
+                            label = { Text(pat.localTitle()) }
                         )
                     }
                 }
@@ -363,7 +368,7 @@ fun AlarmEditorSheet(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Batal")
+                    Text(tr("Batal", "Cancel"))
                 }
                 Button(
                     onClick = {
@@ -373,6 +378,7 @@ fun AlarmEditorSheet(
                             label = label.ifBlank { "Alarm" },
                             furinaQuote = furinaQuote.ifBlank { FurinaPresets.quotes.first() },
                             isEnabled = true,
+                            skipDate = null,
                             repeatDays = repeatDays,
                             missionType = missionType,
                             missionDifficulty = missionDifficulty,
@@ -387,7 +393,7 @@ fun AlarmEditorSheet(
                     modifier = Modifier.weight(1.4f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Simpan")
+                    Text(tr("Simpan", "Save"))
                 }
             }
         }

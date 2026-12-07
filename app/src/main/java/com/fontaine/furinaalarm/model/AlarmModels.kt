@@ -3,6 +3,11 @@ package com.fontaine.furinaalarm.model
 import java.time.LocalDate
 import java.util.UUID
 
+enum class AppLanguage(val label: String) {
+    ID("Indonesia + 日本語"),
+    EN("English")
+}
+
 enum class ArkheMode(val displayName: String, val subtitle: String) {
     OUSIA("Malam", "Tema gelap"),
     PNEUMA("Siang", "Tema terang")
@@ -42,16 +47,20 @@ data class AlarmItem(
     val crescendoSeconds: Int = 20, // Gradual fade-in
     val vibrationPattern: VibrationPattern = VibrationPattern.GENTLE_WAVE,
     val ringtoneUri: String? = null,
-    val ringtoneTitle: String = "Nada bawaan"
+    val ringtoneTitle: String = "Nada bawaan",
+    val skipDate: String? = null // yyyy-MM-dd; kemunculan alarm di tanggal ini dilewati
 ) {
     fun formattedTime(): String = String.format("%02d:%02d", hour, minute)
 
-    fun repeatSummary(): String {
-        if (repeatDays.isEmpty()) return "Sekali"
-        if (repeatDays.size == 7) return "Setiap hari"
-        if (repeatDays == setOf(1, 2, 3, 4, 5)) return "Sen–Jum"
-        if (repeatDays == setOf(6, 7)) return "Sab–Min"
-        val names = mapOf(
+    fun repeatSummary(english: Boolean = false): String {
+        if (repeatDays.isEmpty()) return if (english) "Once" else "Sekali"
+        if (repeatDays.size == 7) return if (english) "Every day" else "Setiap hari"
+        if (repeatDays == setOf(1, 2, 3, 4, 5)) return if (english) "Mon–Fri" else "Sen–Jum"
+        if (repeatDays == setOf(6, 7)) return if (english) "Sat–Sun" else "Sab–Min"
+        val names = if (english) mapOf(
+            1 to "Mon", 2 to "Tue", 3 to "Wed",
+            4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun"
+        ) else mapOf(
             1 to "Sen", 2 to "Sel", 3 to "Rab",
             4 to "Kam", 5 to "Jum", 6 to "Sab", 7 to "Min"
         )

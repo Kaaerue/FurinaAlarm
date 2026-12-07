@@ -29,13 +29,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.AvTimer
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Settings as SettingsIcon
-import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,7 +64,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.CompositionLocalProvider
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.ui.LocalLang
+import com.fontaine.furinaalarm.ui.tr
 import com.fontaine.furinaalarm.ui.components.HydroEmblem
 import com.fontaine.furinaalarm.ui.screens.AlarmListScreen
 import com.fontaine.furinaalarm.ui.screens.DashboardScreen
@@ -84,9 +87,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val arkheMode by alarmViewModel.arkheMode.collectAsState()
             val dynamicColor by alarmViewModel.dynamicColor.collectAsState()
+            val language by alarmViewModel.language.collectAsState()
 
-            FurinaAlarmTheme(arkheMode = arkheMode, dynamicColor = dynamicColor) {
-                FurinaMainApp(viewModel = alarmViewModel)
+            CompositionLocalProvider(LocalLang provides language) {
+                FurinaAlarmTheme(arkheMode = arkheMode, dynamicColor = dynamicColor) {
+                    FurinaMainApp(viewModel = alarmViewModel)
+                }
             }
         }
     }
@@ -111,6 +117,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val dynamicColor by viewModel.dynamicColor.collectAsState()
     val sleepReminder by viewModel.sleepReminder.collectAsState()
     val sleepHours by viewModel.sleepHours.collectAsState()
+    val language by viewModel.language.collectAsState()
     val accents = LocalFontaineAccents.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -160,7 +167,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     IconButton(onClick = { viewModel.toggleArkheMode() }) {
                         Icon(
                             imageVector = if (arkheMode == ArkheMode.OUSIA) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Ganti tema",
+                            contentDescription = tr("Ganti tema", "Switch theme"),
                             tint = accents.gold
                         )
                     }
@@ -197,7 +204,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Izinkan alarm presisi agar berbunyi tepat waktu.",
+                            text = tr("Izinkan alarm presisi agar berbunyi tepat waktu.", "Allow exact alarms so they ring on time."),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -207,7 +214,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                             context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                         }
                     ) {
-                        Text("Izinkan")
+                        Text(tr("Izinkan", "Allow"))
                     }
                 }
             }
@@ -224,7 +231,8 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     onToggleAlarm = { id, enabled -> viewModel.toggleAlarmEnabled(id, enabled) },
                     onSaveAlarm = { saved -> viewModel.upsertAlarm(saved) },
                     onDuplicateAlarm = { dup -> viewModel.duplicateAlarm(dup) },
-                    onDeleteAlarm = { del -> viewModel.deleteAlarm(del) }
+                    onDeleteAlarm = { del -> viewModel.deleteAlarm(del) },
+                    onToggleSkip = { target -> viewModel.toggleSkipNext(target) }
                 )
                 2 -> TimerScreen(
                     state = timer,
@@ -239,6 +247,10 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     timerSoundEnabled = timerSound,
                     sleepReminder = sleepReminder,
                     sleepHours = sleepHours,
+                    language = language,
+                    onLanguageChange = { lang -> viewModel.setLanguage(lang) },
+                    onExportBackup = { uri, done -> viewModel.exportBackup(uri, done) },
+                    onImportBackup = { uri, done -> viewModel.importBackup(uri, done) },
                     onSleepReminderChange = { enabled -> viewModel.setSleepReminder(enabled) },
                     onSleepHoursChange = { hours -> viewModel.setSleepHours(hours) },
                     onSelectMode = { mode -> viewModel.setArkheMode(mode) },
@@ -251,11 +263,11 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
 
         FloatingNavBar(
             items = listOf(
-                "Beranda" to Icons.Rounded.Home,
-                "Alarm" to Icons.Rounded.Alarm,
-                "Timer" to Icons.Rounded.HourglassBottom,
-                "Stopwatch" to Icons.Rounded.Timer,
-                "Setelan" to Icons.Rounded.SettingsIcon
+                tr("Beranda", "Home") to Icons.Rounded.WaterDrop,
+                tr("Alarm", "Alarm") to Icons.Rounded.NotificationsActive,
+                tr("Timer", "Timer") to Icons.Rounded.HourglassTop,
+                tr("Stopwatch", "Stopwatch") to Icons.Rounded.AvTimer,
+                tr("Setelan", "Settings") to Icons.Rounded.Tune
             ),
             selectedIndex = selectedTab,
             onSelect = { index ->

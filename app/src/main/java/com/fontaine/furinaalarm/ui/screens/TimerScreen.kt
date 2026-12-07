@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.fontaine.furinaalarm.ui.tr
 import com.fontaine.furinaalarm.model.TimerPresets
 import com.fontaine.furinaalarm.model.TimerUiState
 import com.fontaine.furinaalarm.ui.components.FontainePanel
@@ -65,7 +66,7 @@ fun TimerScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Timer",
+            text = tr("Timer · タイマー", "Timer"),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -115,7 +116,7 @@ fun TimerScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (state.remainingMillis == 0L) "Selesai" else state.presetName,
+                            text = if (state.remainingMillis == 0L) tr("Selesai", "Done") else state.presetName,
                             style = MaterialTheme.typography.bodyMedium,
                             color = goldColor
                         )
@@ -125,7 +126,7 @@ fun TimerScreen(
         }
 
         FontainePanel(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Durasi")
+            SectionLabel(tr("Durasi · 時間", "Duration"))
             Spacer(modifier = Modifier.size(10.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -153,7 +154,7 @@ fun TimerScreen(
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null)
                 Spacer(modifier = Modifier.size(6.dp))
-                Text("Reset")
+                Text(tr("Reset", "Reset"))
             }
 
             Button(
@@ -166,7 +167,7 @@ fun TimerScreen(
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.size(6.dp))
-                Text(if (state.isRunning) "Jeda" else "Mulai")
+                Text(if (state.isRunning) tr("Jeda", "Pause") else tr("Mulai", "Start"))
             }
         }
 

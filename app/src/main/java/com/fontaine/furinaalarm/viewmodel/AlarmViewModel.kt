@@ -1,10 +1,12 @@
 package com.fontaine.furinaalarm.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fontaine.furinaalarm.data.AlarmRepository
 import com.fontaine.furinaalarm.model.AlarmItem
+import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
 import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.TimerUiState
@@ -12,12 +14,16 @@ import com.fontaine.furinaalarm.model.WakeStats
 import com.fontaine.furinaalarm.service.AlarmScheduler
 import com.fontaine.furinaalarm.service.SleepReminder
 import com.fontaine.furinaalarm.service.TimerService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
 
 class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AlarmRepository(application)
@@ -39,6 +45,9 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _sleepHours = MutableStateFlow(8)
     val sleepHours: StateFlow<Int> = _sleepHours.asStateFlow()
+
+    private val _language = MutableStateFlow(AppLanguage.ID)
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
     private val _dynamicColor = MutableStateFlow(false)
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
@@ -65,6 +74,12 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         _dynamicColor.value = repository.loadDynamicColor()
         _sleepReminder.value = repository.loadSleepReminder()
         _sleepHours.value = repository.loadSleepHours()
+        _language.value = repository.loadLanguage()
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        _language.value = language
+        repository.saveLanguage(language)
     }
 
     fun setSleepReminder(enabled: Boolean) {
@@ -125,6 +140,54 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         repository.saveAlarms(updated)
         updated.find { it.id == alarmId }?.let {
             AlarmScheduler.scheduleAlarm(getApplication(), it)
+        }
+    }
+
+    /** Lewati satu kemunculan berikutnya tanpa menghapus atau mematikan alarm; ketuk lagi untuk membatalkan. */
+    fun toggleSkipNext(alarm: AlarmItem) {
+        val newSkip = if (alarm.skipDate != null) {
+            null
+        } else {
+            val millis = AlarmScheduler.calculateNextTriggerMillis(alarm.copy(skipDate = null))
+            Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+        }
+        upsertAlarm(alarm.copy(skipDate = newSkip))
+    }
+
+    fun exportBackup(uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = repository.exportBackup()
+                    getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use {
+                        it.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                }.isSuccess
+            }
+            onDone(ok)
+        }
+    }
+
+    fun importBackup(uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = getApplication<Application>().contentResolver.openInputStream(uri)!!.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    }
+                    val previous = _alarms.value
+                    if (repository.importBackup(raw)) {
+                        previous.forEach { AlarmScheduler.cancelAlarm(getApplication(), it) }
+                        true
+                    } else false
+                }.getOrDefault(false)
+            }
+            if (ok) {
+                reload()
+                AlarmScheduler.rescheduleAll(getApplication(), _alarms.value)
+                SleepReminder.reschedule(getApplication())
+            }
+            onDone(ok)
         }
     }
 

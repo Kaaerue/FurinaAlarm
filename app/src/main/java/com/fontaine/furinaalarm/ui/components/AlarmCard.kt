@@ -35,6 +35,11 @@ import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.FurinaPresets
 import com.fontaine.furinaalarm.model.WakeMissionType
 import com.fontaine.furinaalarm.ui.theme.LocalFontaineAccents
+import com.fontaine.furinaalarm.ui.dayShort
+import com.fontaine.furinaalarm.ui.isEnglish
+import com.fontaine.furinaalarm.ui.localBadge
+import com.fontaine.furinaalarm.ui.tr
+import androidx.compose.material.icons.rounded.SkipNext
 
 @Composable
 fun AlarmCard(
@@ -43,6 +48,7 @@ fun AlarmCard(
     onClick: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onToggleSkip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val accents = LocalFontaineAccents.current
@@ -71,7 +77,7 @@ fun AlarmCard(
                     if (alarm.missionType != WakeMissionType.NONE) {
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = alarm.missionType.badge,
+                            text = alarm.missionType.localBadge(),
                             style = MaterialTheme.typography.labelMedium,
                             color = accents.gold,
                             modifier = Modifier
@@ -82,7 +88,8 @@ fun AlarmCard(
                     }
                 }
                 Text(
-                    text = "${alarm.label} · ${alarm.repeatSummary()}",
+                    text = "${alarm.label} · ${alarm.repeatSummary(isEnglish())}" +
+                        if (alarm.isEnabled && alarm.skipDate != null) " · " + tr("Dilewati sekali", "Skipped once") else "",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -140,7 +147,8 @@ fun AlarmCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.alpha(contentAlpha)
             ) {
-                FurinaPresets.dayLabels.forEach { (dayNum, shortName) ->
+                FurinaPresets.dayLabels.forEach { (dayNum, _) ->
+                    val shortName = dayShort(dayNum)
                     val active = alarm.repeatDays.contains(dayNum)
                     Box(
                         modifier = Modifier
@@ -164,10 +172,21 @@ fun AlarmCard(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (alarm.isEnabled) {
+                    IconButton(onClick = onToggleSkip, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipNext,
+                            contentDescription = tr("Lewati sekali", "Skip once"),
+                            tint = if (alarm.skipDate != null) accents.gold
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 IconButton(onClick = onDuplicate, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.ContentCopy,
-                        contentDescription = "Duplikat",
+                        contentDescription = tr("Duplikat", "Duplicate"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -175,7 +194,7 @@ fun AlarmCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "Hapus",
+                        contentDescription = tr("Hapus", "Delete"),
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
                         modifier = Modifier.size(18.dp)
                     )
