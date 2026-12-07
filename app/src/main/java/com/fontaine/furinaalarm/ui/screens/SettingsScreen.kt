@@ -1,5 +1,6 @@
 package com.fontaine.furinaalarm.ui.screens
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -85,6 +86,7 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onExportBackup: (Uri, (Boolean) -> Unit) -> Unit,
     onImportBackup: (Uri, (Boolean) -> Unit) -> Unit,
+    onImportSchedule: (Uri, Int, (Int) -> Unit) -> Unit,
     onSleepReminderChange: (Boolean) -> Unit,
     onSleepHoursChange: (Int) -> Unit,
     onSelectMode: (ArkheMode) -> Unit,
@@ -112,6 +114,21 @@ fun SettingsScreen(
                     else (if (english) "Backup failed." else "Backup gagal."),
                     Toast.LENGTH_SHORT
                 ).show()
+            }
+        }
+    }
+    var scheduleOffset by remember { mutableIntStateOf(60) }
+    val scheduleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            onImportSchedule(uri, scheduleOffset) { count ->
+                val message = when {
+                    count < 0 -> if (english) "Could not read that calendar file." else "Berkas kalender tidak bisa dibaca."
+                    count == 0 -> if (english) "No classes found to make alarms from." else "Tidak ada jadwal yang bisa dijadikan alarm."
+                    else -> if (english) "$count alarms created." else "$count alarm dibuat."
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -460,6 +477,42 @@ fun SettingsScreen(
                 onClick = {
                     openSafely(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
+            )
+        }
+
+        FontainePanel(modifier = Modifier.fillMaxWidth()) {
+            SectionLabel(tr("Jadwal kuliah · 時間割", "Class schedule"))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = tr(
+                    "Impor berkas kalender (.ics) dan alarm dibuat otomatis sebelum kelas pertama tiap hari.",
+                    "Import a calendar file (.ics) and alarms are created before your first class each day."
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = tr("Bunyi sebelum kelas", "Ring before class"),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(30, 60, 90, 120).forEach { minutes ->
+                    FilterChip(
+                        selected = scheduleOffset == minutes,
+                        onClick = { scheduleOffset = minutes },
+                        label = { Text(if (english) "$minutes min" else "$minutes mnt") },
+                        shape = FontaineShape
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingLink(
+                title = tr("Impor jadwal (.ics)", "Import schedule (.ics)"),
+                subtitle = tr("Kelas berulang jadi alarm mingguan, kelas sekali jadi alarm per tanggal.", "Recurring classes become weekly alarms, one-off classes become dated alarms."),
+                onClick = { scheduleLauncher.launch(arrayOf("*/*")) }
             )
         }
 

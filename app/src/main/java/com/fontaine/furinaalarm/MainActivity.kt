@@ -254,6 +254,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     onLanguageChange = { lang -> viewModel.setLanguage(lang) },
                     onExportBackup = { uri, done -> viewModel.exportBackup(uri, done) },
                     onImportBackup = { uri, done -> viewModel.importBackup(uri, done) },
+                    onImportSchedule = { uri, offset, done -> viewModel.importSchedule(uri, offset, done) },
                     onSleepReminderChange = { enabled -> viewModel.setSleepReminder(enabled) },
                     onSleepHoursChange = { hours -> viewModel.setSleepHours(hours) },
                     onSelectMode = { mode -> viewModel.setArkheMode(mode) },

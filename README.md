@@ -13,6 +13,7 @@ Aplikasi alarm native Android (Kotlin, Jetpack Compose, Material 3) dengan tampi
 - **Mode Pomodoro** di Timer: fokus 25 menit dan istirahat bergantian otomatis.
 - **Alarm per tanggal** untuk acara sekali jalan.
 - **Nada bawaan bertema Fontaine** (tetesan, lonceng opera, harpa) dan **riwayat sesi fokus** mingguan di Beranda.
+- **Impor jadwal kuliah (.ics)**: alarm otomatis sebelum kelas pertama tiap hari.
 - **Lewati sekali**: lewati kemunculan alarm berikutnya tanpa menghapusnya.
 - **Backup dan pemulihan** alarm dan setelan ke berkas JSON.
 - **Bahasa**: Indonesia (diselipi bahasa Jepang) atau English.

@@ -8,6 +8,7 @@ import com.fontaine.furinaalarm.data.AlarmRepository
 import com.fontaine.furinaalarm.model.AlarmItem
 import com.fontaine.furinaalarm.model.AppLanguage
 import com.fontaine.furinaalarm.model.ArkheMode
+import com.fontaine.furinaalarm.data.IcsParser
 import com.fontaine.furinaalarm.model.DayCount
 import com.fontaine.furinaalarm.model.DayLog
 import com.fontaine.furinaalarm.model.Pomodoro
@@ -159,6 +160,76 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
         }
         upsertAlarm(alarm.copy(skipDate = newSkip))
+    }
+
+    /**
+     * Membuat alarm dari jadwal kuliah (.ics): satu alarm per jam kuliah pertama tiap hari,
+     * [offsetMinutes] menit sebelum kelas mulai. Acara berulang jadi alarm mingguan, acara sekali
+     * dalam 14 hari ke depan jadi alarm per tanggal. Hasil: jumlah alarm, atau -1 bila berkas tidak terbaca.
+     */
+    fun importSchedule(uri: Uri, offsetMinutes: Int, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val events = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = getApplication<Application>().contentResolver.openInputStream(uri)!!.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    }
+                    IcsParser.parse(raw)
+                }.getOrNull()
+            }
+            if (events == null) {
+                onDone(-1)
+                return@launch
+            }
+
+            fun alarmMinute(e: com.fontaine.furinaalarm.data.IcsEvent): Int =
+                (e.start.hour * 60 + e.start.minute - offsetMinutes).coerceAtLeast(0)
+
+            val created = mutableListOf<AlarmItem>()
+
+            // Mingguan: kelas paling pagi di setiap hari, lalu gabungkan hari yang jamnya sama.
+            val earliestPerDay = mutableMapOf<Int, com.fontaine.furinaalarm.data.IcsEvent>()
+            events.filter { it.weeklyDays.isNotEmpty() }.forEach { event ->
+                event.weeklyDays.forEach { day ->
+                    val known = earliestPerDay[day]
+                    if (known == null || alarmMinute(event) < alarmMinute(known)) earliestPerDay[day] = event
+                }
+            }
+            earliestPerDay.entries.groupBy { alarmMinute(it.value) }.forEach { (minuteOfDay, group) ->
+                val first = group.minByOrNull { it.key }!!.value
+                created += AlarmItem(
+                    id = "ics_w_$minuteOfDay",
+                    hour = minuteOfDay / 60,
+                    minute = minuteOfDay % 60,
+                    label = "Kuliah · ${first.summary}",
+                    repeatDays = group.map { it.key }.toSet()
+                )
+            }
+
+            // Sekali jalan: hanya 14 hari ke depan.
+            val today = java.time.LocalDate.now()
+            val limit = today.plusDays(14)
+            val now = java.time.LocalDateTime.now()
+            events.filter { it.weeklyDays.isEmpty() }
+                .filter { !it.start.toLocalDate().isBefore(today) && !it.start.toLocalDate().isAfter(limit) }
+                .groupBy { it.start.toLocalDate() }
+                .forEach { (date, dayEvents) ->
+                    val first = dayEvents.minByOrNull { alarmMinute(it) }!!
+                    val minuteOfDay = alarmMinute(first)
+                    if (date.atTime(minuteOfDay / 60, minuteOfDay % 60).isAfter(now)) {
+                        created += AlarmItem(
+                            id = "ics_d_$date",
+                            hour = minuteOfDay / 60,
+                            minute = minuteOfDay % 60,
+                            label = "Kuliah · ${first.summary}",
+                            dateOverride = date.toString()
+                        )
+                    }
+                }
+
+            created.forEach { upsertAlarm(it) }
+            onDone(created.size)
+        }
     }
 
     fun exportBackup(uri: Uri, onDone: (Boolean) -> Unit) {
