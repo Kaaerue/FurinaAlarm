@@ -2,6 +2,9 @@
 
 package com.fontaine.furinaalarm
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.pager.rememberPagerState
@@ -317,9 +320,22 @@ private fun FloatingNavBar(
         shadowElevation = 10.dp,
         border = BorderStroke(1.dp, accents.cardBorder)
     ) {
+        var barWidth by remember { mutableIntStateOf(1) }
+        // Geser jari di atas kapsul untuk berpindah tab; tab dipilih sesuai posisi jari.
+        fun pick(x: Float) {
+            val index = ((x / barWidth) * items.size).toInt().coerceIn(0, items.size - 1)
+            if (index != selectedIndex) onSelect(index)
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .onSizeChanged { barWidth = it.width.coerceAtLeast(1) }
+                .pointerInput(items.size, selectedIndex) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset -> pick(offset.x) },
+                        onHorizontalDrag = { change, _ -> pick(change.position.x) }
+                    )
+                }
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
