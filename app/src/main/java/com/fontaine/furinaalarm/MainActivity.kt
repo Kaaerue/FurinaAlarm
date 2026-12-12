@@ -1,5 +1,9 @@
 package com.fontaine.furinaalarm
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -121,7 +125,10 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
     val pomodoroWeek by viewModel.pomodoroWeek.collectAsState()
     val accents = LocalFontaineAccents.current
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(pageCount = { 5 })
+    val pagerScope = rememberCoroutineScope()
+    val selectedTab = pagerState.currentPage
+    LaunchedEffect(pagerState.settledPage) { viewModel.reload() }
     var needsExactAlarmPermission by remember { mutableStateOf(false) }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
@@ -220,7 +227,13 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                 }
             }
 
-            when (selectedTab) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) { page ->
+            when (page) {
                 0 -> DashboardScreen(
                     alarms = alarms,
                     stats = stats,
@@ -263,6 +276,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
                     onResetStats = { viewModel.resetStats() }
                 )
             }
+            }
         }
 
         FloatingNavBar(
@@ -275,8 +289,7 @@ private fun FurinaMainApp(viewModel: AlarmViewModel) {
             ),
             selectedIndex = selectedTab,
             onSelect = { index ->
-                selectedTab = index
-                viewModel.reload()
+                pagerScope.launch { pagerState.animateScrollToPage(index) }
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
