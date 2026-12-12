@@ -93,5 +93,5 @@ object IcsParser {
     }
 
     private fun unescape(value: String): String =
-        value.replace("\\n", " ").replace("\\,", ",").replace("\;", ";").replace("\\\\", "\\")
+        value.replace("\\n", " ").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
 }
